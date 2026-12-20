@@ -159,7 +159,7 @@ export default function LyricsPanel({ track, isPlaying, onSeek, onClose }: Props
               <div className="py-24 flex flex-col items-center justify-center text-center">
                 <Loader2 size={28} className={cn("animate-spin mb-4", dark ? "text-white/50" : "text-muted")} />
                 <p className={cn("text-[18px] font-medium", dark ? "text-white/70" : "text-primary")}>Loading lyrics…</p>
-                <p className={cn("text-[13px] mt-2", dark ? "text-white/35" : "text-muted")}>Fetching from LRCLIB</p>
+                <p className={cn("text-[13px] mt-2", dark ? "text-white/35" : "text-muted")}>Fetching lyrics?</p>
               </div>
             )}
 
@@ -178,7 +178,12 @@ export default function LyricsPanel({ track, isPlaying, onSeek, onClose }: Props
             )}
 
             {track && state.status === "ready" && !instrumental && synced && synced.length > 0 && (
-              <SyncedLyrics key={track.id} lines={synced} isPlaying={isPlaying} scrollRef={scrollRef} onSeek={onSeek} />
+              <div>
+                <SyncedLyrics key={track.id} lines={synced} isPlaying={isPlaying} scrollRef={scrollRef} onSeek={onSeek} />
+                {state.data?.source === "lrc.red" && (
+                  <p className="text-[11px] text-muted/70 text-center pb-8 -mt-16 relative z-10">Lyrics from <a href="https://lrc.red" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-primary">lrc.red</a></p>
+                )}
+              </div>
             )}
 
             {track && state.status === "ready" && !instrumental && (!synced || synced.length === 0) && plain && (

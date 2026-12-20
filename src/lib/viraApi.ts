@@ -80,7 +80,7 @@ export function mapTrack(t: ApiTrack): Track {
 export async function searchJamendoTracks(query: string, limit = 20): Promise<Track[]> {
   const q = query.trim();
   if (!q) return [];
-  const res = await fetch(`${API_BASE}/api/search/tracks?q=${encodeURIComponent(q)}&limit=${limit}&provider=lavalink`);
+  const res = await fetch(`${API_BASE}/api/search/tracks?q=${encodeURIComponent(q)}&limit=${limit}`);
   if (!res.ok) throw new Error(`Vira API search failed (${res.status})`);
   const json = (await res.json()) as { items?: ApiTrack[] };
   return (json.items || []).map(mapTrack);

@@ -1,6 +1,7 @@
-import { Clock, Eye, EyeOff, GripVertical, Headphones, ListMusic, Mic, Music, Pencil, X } from "lucide-react";
+import { Camera, Clock, Eye, EyeOff, GripVertical, Headphones, ListMusic, Mic, Music, Pencil, X } from "lucide-react";
+import Avatar from "@/components/Avatar";
 import { openTrackMenu } from "@/components/TrackMenu";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Track } from "@/types";
 import { cn } from "@/lib/utils";
 import { useActions } from "@/lib/actions";
@@ -63,6 +64,20 @@ function Line({ cover, title, sub, onClick, track }: { cover: string; title: str
 export default function ProfileModal({ profile, plays, pinnedPlaylists, nowPlaying, onClose }: Props) {
   const { play, playlists, navigate } = useActions();
   const [editing, setEditing] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [pictureError, setPictureError] = useState("");
+  const changePicture = async (file: File | null) => {
+    setUploading(true);
+    setPictureError("");
+    try {
+      await profile.setPicture(file);
+    } catch (err) {
+      setPictureError(err instanceof Error ? err.message : "That didn't work. Try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
   const [name, setName] = useState(profile.displayName);
   const [dragging, setDragging] = useState<ProfileModule | null>(null);
   const hidden = PROFILE_MODULES.filter((m) => !profile.shown.includes(m));
@@ -164,7 +179,36 @@ export default function ProfileModal({ profile, plays, pinnedPlaylists, nowPlayi
     <Backdrop onClose={onClose} label="Your profile" blur={false} className="items-center justify-center p-6">
       <div className="relative w-full max-w-[820px] max-h-[86vh] overflow-y-auto rounded-2xl bg-surface p-5 shadow-dialog animate-scale-in">
         <div className="flex items-start gap-4">
-          <span className="w-[72px] h-[72px] shrink-0 rounded-xl bg-elevated-2 flex items-center justify-center text-[26px] font-medium">{profile.initial}</span>
+          <div className="shrink-0 flex flex-col items-center gap-1">
+            <button
+              onClick={() => picker.current?.click()}
+              disabled={uploading}
+              title="Change profile picture"
+              aria-label="Change profile picture"
+              className="group relative w-[72px] h-[72px] rounded-xl overflow-hidden bg-elevated-2 text-[26px] font-medium"
+            >
+              <Avatar src={profile.avatar} initial={profile.initial} className="w-full h-full" />
+              <span className={cn("absolute inset-0 flex items-center justify-center bg-black/45 text-white transition-opacity", uploading ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100")}>
+                {uploading ? <span className="w-5 h-5 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <Camera size={20} />}
+              </span>
+            </button>
+            {profile.avatar && !uploading && (
+              <button onClick={() => changePicture(null)} className="text-[11px] text-muted hover:text-primary">
+                Remove
+              </button>
+            )}
+            <input
+              ref={picker}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) changePicture(file);
+              }}
+            />
+          </div>
           <div className="min-w-0 flex-1 pt-1">
             {editing ? (
               <form
@@ -185,6 +229,7 @@ export default function ProfileModal({ profile, plays, pinnedPlaylists, nowPlayi
               <h2 className="text-[34px] leading-[42px] font-bold tracking-[-0.04em] truncate">{profile.displayName}</h2>
             )}
             <p className="text-[14px] text-muted mt-1">@{profile.handle}</p>
+            {pictureError && <p role="alert" className="text-[12px] text-[color:var(--danger,#e5484d)] mt-1">{pictureError}</p>}
           </div>
           <button
             onClick={() => {

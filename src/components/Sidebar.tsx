@@ -1,3 +1,4 @@
+import Avatar from "@/components/Avatar";
 import type { AppConfig, BuiltInCollection, Route } from "@/types";
 import { cn } from "@/lib/utils";
 import type { PlaylistUi } from "@/lib/usePlaylists";
@@ -10,6 +11,7 @@ interface Props {
   config: AppConfig;
   playlists: PlaylistUi[];
   initial: string;
+  avatar: string | null;
   onNavigate: (route: Route) => void;
   onOpen: (overlay: "search" | "settings" | "profile") => void;
 }
@@ -31,7 +33,7 @@ function NavButton({ label, active, onClick, children }: { label: string; active
   );
 }
 
-export default function Sidebar({ route, overlay, config, playlists, initial, onNavigate, onOpen }: Props) {
+export default function Sidebar({ route, overlay, config, playlists, initial, avatar, onNavigate, onOpen }: Props) {
   const openId = route.view === "collection" ? route.id : null;
   const builtIns: Array<{ id: BuiltInCollection; label: string; show: boolean }> = [
     { id: "liked", label: "Liked songs", show: true },
@@ -89,7 +91,7 @@ export default function Sidebar({ route, overlay, config, playlists, initial, on
         onClick={() => onOpen("profile")}
         className="w-10 h-10 shrink-0 rounded-lg bg-elevated-2 hover:brightness-95 text-[14px] font-medium text-primary transition"
       >
-        {initial}
+        <Avatar src={avatar} initial={initial} className="w-full h-full rounded-[inherit]" />
       </button>
     </aside>
   );

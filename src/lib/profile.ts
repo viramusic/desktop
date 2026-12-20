@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { apiFetch } from "@/lib/viraApi";
 import type { AuthUser } from "@/lib/auth";
 
 export const PROFILE_MODULES = ["topTracks", "topArtists", "recent", "playlists", "nowPlaying"] as const;
@@ -27,18 +28,73 @@ export function useProfile(user: AuthUser | null) {
     (patch: StoredProfile) => {
       saveProfile(user?.email, patch);
       setStored((s) => ({ ...s, ...patch }));
+      // The name is saved on the account; this PC keeps a copy so it shows right away.
+      const name = patch.displayName?.trim();
+      if (name) {
+        setAccountName(name);
+        void apiFetch("/api/v1/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: name }) }).catch((err) =>
+          console.warn("[Vira] Couldn't save the name to the account:", err),
+        );
+      }
     },
     [user?.email],
   );
+  // The picture is saved on the account, so it follows the person to other PCs.
+  const [avatar, setAvatar] = useState<string | null>(null);
+  const [accountName, setAccountName] = useState<string | null>(null);
+  useEffect(() => {
+    setAvatar(null);
+    setAccountName(null);
+    if (!user?.email) return;
+    let live = true;
+    apiFetch<{ user: { profileImage?: string | null; username?: string } }>("/api/v1/auth/me")
+      .then((r) => {
+        if (!live) return;
+        setAvatar(r.user.profileImage ?? null);
+        setAccountName(r.user.username?.trim() || null);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [user?.email]);
+  const setPicture = useCallback(async (file: File | null) => {
+    if (!file) {
+      await apiFetch("/api/v1/me/avatar", { method: "DELETE" });
+      return setAvatar(null);
+    }
+    const res = await apiFetch<{ profileImage: string }>("/api/v1/me/avatar", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: await squareJpeg(file) }),
+    });
+    setAvatar(res.profileImage);
+  }, []);
   const handle = user?.name || "listener";
-  const displayName = stored.displayName?.trim() || handle;
+  const displayName = accountName || stored.displayName?.trim() || handle;
   return {
     handle,
     displayName,
     initial: displayName.slice(0, 1).toUpperCase(),
+    avatar,
+    setPicture,
     shown: (stored.shown ?? []).filter((m) => PROFILE_MODULES.includes(m)),
     update,
   };
 }
 
 export type Profile = ReturnType<typeof useProfile>;
+
+/** Crops the middle square and shrinks it to 256px, so uploads stay small. */
+async function squareJpeg(file: File): Promise<string> {
+  if (!/^image\//.test(file.type)) throw new Error("Pick a picture file");
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new Error("That picture can't be opened");
+  });
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  canvas.getContext("2d")!.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 256, 256);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.88);
+}

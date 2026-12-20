@@ -7,6 +7,8 @@ import PlayerBar from "@/components/PlayerBar";
 import { LayoutContext, applyLayoutToDocument } from "@/lib/layout";
 import NowPlaying from "@/components/NowPlaying";
 import VideoPanel from "@/components/VideoPanel";
+import { MonitorSpeaker } from "lucide-react";
+import { Backdrop } from "@/components/Modal";
 import SharedPlaylistModal from "@/views/SharedPlaylistModal";
 import { TrackMenuHost } from "@/components/TrackMenu";
 import LyricsPanel from "@/components/LyricsPanel";
@@ -19,8 +21,9 @@ import ProfileModal from "@/views/ProfileModal";
 import AuthView from "@/views/AuthView";
 import OnboardingView from "@/views/OnboardingView";
 import { findVideo, getVideoStreams, prepareVideo, type VideoStreams } from "@/lib/video";
-import { linkFor, loadSharedPlaylist, loadSharedTrack, parseLink, youtubeId, type SharedPlaylist } from "@/lib/share";
-import { hasEngine, songUrl, startEngine } from "@/lib/media";
+import { linkFor, loadSharedPlaylist, loadSharedTrack, parseLink, shareId, type SharedPlaylist } from "@/lib/share";
+import { startEngine } from "@/lib/media";
+import { useDevicePlayback } from "@/lib/devices";
 import { getTime, onTime, setTime as setCurrentTime } from "@/lib/clock";
 import { pickSimilar } from "@/lib/similar";
 import { applyThemeToDocument, applyThemeWithWipe } from "@/lib/theme";
@@ -198,6 +201,7 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
   configRef.current = config;
 
   const currentTrack = queue[currentIndex] ?? null;
+  const startAtRef = useRef<{ id: string; at: number } | null>(null);
 
   // Music video of the current song: its id once found, and its streams while it's being watched.
   const [videoMatch, setVideoMatch] = useState<{ trackId: string; videoId: string } | null>(null);
@@ -279,12 +283,13 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
   const resolvePlayableSource = useCallback(async (track: Track): Promise<string | undefined> => {
     if (track.source) return track.source;
     try {
-      if (hasEngine()) return await songUrl(track, !!resolveRetryRef.current[track.id]);
+      // All audio comes from Monochrome through the API. Songs saved before the switch are matched by artist and title.
       const q = encodeURIComponent(`${track.artist} ${track.title}`.trim());
       const params = new URLSearchParams();
-      if (track.sourceUrl) params.set("sourceUrl", track.sourceUrl);
-      if (track.provider) params.set("provider", track.provider);
-      if (track.id) params.set("trackId", track.id);
+      if (track.provider === "monochrome") {
+        params.set("provider", "monochrome");
+        params.set("trackId", track.id);
+      }
       if (resolveRetryRef.current[track.id]) params.set("fresh", "1"); // the last link didn't play
       const quality = configRef.current?.audioQuality || "auto";
       if (quality !== "auto") params.set("quality", quality);
@@ -543,7 +548,10 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
         const samePlay = currentSrc && audio.dataset.viraTrack === track.id && !audio.ended;
         // A video can run longer than its song, so a place past the song's end starts it over.
         const pastEnd = !activeVideo && track.duration > 0 && audio.currentTime > track.duration - 2;
-        const resumeAt = samePlay && !pastEnd ? audio.currentTime : 0;
+        // A song picked up from another device or the last session starts where it was left.
+        const startAt = startAtRef.current?.id === track.id ? startAtRef.current.at : 0;
+        startAtRef.current = null;
+        const resumeAt = samePlay && !pastEnd ? audio.currentTime : startAt;
         audio.dataset.viraSrc = source;
         audio.dataset.viraTrack = track.id;
         audio.src = source;
@@ -1134,6 +1142,31 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
 
   const { playlists, addTrack } = playlistsApi;
   const currentTrackId = currentTrack?.id ?? null;
+  // Playing on the person's other devices: shows it, asks before playing in two places, picks up the last song.
+  const devices = useDevicePlayback({
+    signedIn: !!authUser,
+    track: currentTrack,
+    isPlaying,
+    position: getTime,
+    pause: () => setIsPlaying(false),
+    notify: setNotice,
+    resume: (track, at) => {
+      startAtRef.current = { id: track.id, at };
+      setCurrentTime(at); // shows the spot before the song loads
+      setQueue([track]);
+      setCurrentIndex(0);
+      setIsPlaying(false);
+    },
+  });
+  const playHere = useCallback(
+    (track: Track, at: number) => {
+      devices.allowPlayHere();
+      startAtRef.current = { id: track.id, at };
+      void playTrack(track, "play");
+    },
+    [devices, playTrack],
+  );
+
   const actions = useMemo<Actions>(
     () => ({
       play: (track, mode) => void playTrack(track, mode),
@@ -1150,7 +1183,7 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
         );
       },
       copyLink: (track) => {
-        const id = youtubeId(track);
+        const id = shareId(track);
         if (!id) return;
         navigator.clipboard.writeText(linkFor({ type: "track", id })).then(
           () => setNotice("Link copied"),
@@ -1216,6 +1249,7 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
     config,
     playlists,
     initial: profile.initial,
+    avatar: profile.avatar,
     canBack: nav.at > 0,
     canForward: nav.at < nav.stack.length - 1,
     onBack: () => setNav((n) => ({ ...n, at: Math.max(0, n.at - 1) })),
@@ -1309,6 +1343,7 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
             config={config}
             playlists={playlists}
             initial={profile.initial}
+            avatar={profile.avatar}
             onNavigate={navigate}
             onOpen={setOverlay}
           />
@@ -1378,6 +1413,54 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
           nowPlaying={isPlaying ? currentTrack : null}
           onClose={() => setOverlay(null)}
         />
+      )}
+      {devices.remote && !isPlaying && !devices.askSwitch && (
+        <div role="status" className="fixed z-[94] bottom-[136px] left-1/2 -translate-x-1/2 flex items-center gap-3 rounded-xl bg-[#1b1b1e] text-white text-[13px] pl-2 pr-2 py-2 shadow-lg max-w-[min(560px,calc(100vw-32px))]">
+          {devices.remote.track.cover ? <img src={devices.remote.track.cover} alt="" className="w-9 h-9 rounded-md object-cover shrink-0" /> : <MonitorSpeaker size={18} className="mx-2 shrink-0" />}
+          <span className="min-w-0">
+            <span className="block text-[11px] text-white/60">Listening on {devices.remote.deviceName}</span>
+            <span className="block font-medium truncate">
+              {devices.remote.track.title} · {devices.remote.track.artist}
+            </span>
+          </span>
+          <button onClick={() => devices.remote && playHere(devices.remote.track, devices.remote.position)} className="shrink-0 rounded-lg bg-white text-[#1b1b1e] font-semibold px-3 py-1.5 hover:bg-white/90">
+            Play here
+          </button>
+        </div>
+      )}
+      {devices.askSwitch && (
+        <Backdrop onClose={devices.dismissSwitch} label="Switch device" className="items-center justify-center p-6">
+          <div className="w-full max-w-[380px] rounded-2xl bg-surface p-5 shadow-dialog animate-scale-in">
+            <div className="flex items-center gap-3">
+              <MonitorSpeaker size={20} className="text-accent shrink-0" />
+              <h2 className="text-[17px] font-semibold tracking-[-0.02em]">You're listening on {devices.askSwitch.deviceName}</h2>
+            </div>
+            <p className="text-[13px] text-muted mt-2">
+              {devices.askSwitch.track.title} · {devices.askSwitch.track.artist} is playing there. Switch to this device? It will stop playing there.
+            </p>
+            <div className="flex justify-end gap-2 mt-5">
+              <button onClick={devices.dismissSwitch} className="btn">
+                Cancel
+              </button>
+              <button
+                autoFocus
+                onClick={() => {
+                  const from = devices.askSwitch;
+                  devices.allowPlayHere();
+                  // Same song: carry on from where the other device was.
+                  if (from && currentTrack?.id === from.track.id) {
+                    const elapsed = (Date.now() - from.updatedAt) / 1000;
+                    seek(Math.min(from.position + elapsed, Math.max(0, (from.track.duration || 0) - 1)));
+                  }
+                  setIsPlaying(true);
+                }}
+                className="btn btn-accent"
+              >
+                Switch to this device
+              </button>
+            </div>
+          </div>
+        </Backdrop>
       )}
       {notice && (
         <div role="status" className="fixed z-[95] bottom-24 left-1/2 -translate-x-1/2 rounded-xl bg-[#1b1b1e] text-white text-[13px] font-medium px-4 py-2.5 shadow-lg">

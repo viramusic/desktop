@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import type { Track } from "@/types";
 import { cn } from "@/lib/utils";
 import { useActions } from "@/lib/actions";
-import { youtubeId } from "@/lib/share";
+import { shareId } from "@/lib/share";
 
 const WIDTH = 220;
 const EDGE = 8;
@@ -134,7 +134,7 @@ export function TrackMenuHost() {
       {option("next", <ListStart size={15} />, "Play next", () => play(track, "next"))}
       {option("queue", <ListEnd size={15} />, "Add to queue", () => play(track, "queue"))}
       {option("like", <Heart size={15} fill={liked ? "currentColor" : "none"} />, liked ? "Remove from liked" : "Like", () => toggleLike(track))}
-      {youtubeId(track) && option("link", <Link2 size={15} />, "Copy link", () => copyLink(track))}
+      {shareId(track) && option("link", <Link2 size={15} />, "Copy link", () => copyLink(track))}
       {remove && option("remove", <Trash2 size={15} />, remove.label, remove.run, true)}
       {playlists.length > 0 && <div className="px-2.5 pt-2.5 pb-1 text-[12px] text-muted">Add to playlist</div>}
       {playlists.map((p) => option(p.id, <ListPlus size={15} />, p.name, () => addToPlaylist(p.id, track)))}

@@ -1,3 +1,4 @@
+import Avatar from "@/components/Avatar";
 import { ChevronLeft, ChevronRight, Search, Settings } from "lucide-react";
 import type { AppConfig, BuiltInCollection, Route } from "@/types";
 import type { PlaylistUi } from "@/lib/usePlaylists";
@@ -12,6 +13,7 @@ interface Props {
   config: AppConfig;
   playlists: PlaylistUi[];
   initial: string;
+  avatar: string | null;
   canBack: boolean;
   canForward: boolean;
   onBack: () => void;
@@ -21,7 +23,7 @@ interface Props {
 }
 
 /** One row across the top: wordmark, tabs, shelf of playlists, search and account. */
-export default function TopBar({ route, overlay, config, playlists, initial, canBack, canForward, onBack, onForward, onNavigate, onOpen }: Props) {
+export default function TopBar({ route, overlay, config, playlists, initial, avatar, canBack, canForward, onBack, onForward, onNavigate, onOpen }: Props) {
   const openId = route.view === "collection" ? route.id : null;
   const builtIns: Array<{ id: BuiltInCollection; label: string; show: boolean }> = [
     { id: "liked", label: "Liked", show: true },
@@ -112,7 +114,7 @@ export default function TopBar({ route, overlay, config, playlists, initial, can
           onClick={() => onOpen("profile")}
           className="w-8 h-8 rounded-full bg-elevated-2 hover:brightness-110 text-[13px] font-medium text-primary transition"
         >
-          {initial}
+          <Avatar src={avatar} initial={initial} className="w-full h-full rounded-[inherit]" />
         </button>
         <span className="w-px h-5 bg-[color:var(--border-subtle)] mx-1" />
         <WindowControls />

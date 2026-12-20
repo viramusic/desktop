@@ -1,4 +1,4 @@
-﻿import type { Track } from "@/types";
+import type { Track } from "@/types";
 
 export interface LyricLine {
   time: number; // seconds
@@ -16,9 +16,11 @@ export interface LyricsResult {
 function parseLrc(lrc: string): LyricLine[] {
   const lines: LyricLine[] = [];
   // Supports [mm:ss.xx] or [mm:ss.xxx] and multiple tags per line.
+  // Also strip enhanced word-timing tags like <00:19.76> (lrc.red format).
   const tagRe = /\[(\d{2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+  const wordTagRe = /<\d{2}:\d{2}(?:\.\d{1,3})?>/g;
   for (const raw of lrc.split(/\r?\n/)) {
-    const text = raw.replace(tagRe, "").trim();
+    const text = raw.replace(tagRe, "").replace(wordTagRe, "").trim();
     let match: RegExpExecArray | null;
     const times: number[] = [];
     tagRe.lastIndex = 0;
@@ -42,7 +44,7 @@ function parseLrc(lrc: string): LyricLine[] {
 async function fetchJson<T>(url: string, headers?: Record<string, string>): Promise<T> {
   const res = await fetch(url, {
     headers: {
-      "User-Agent": "Vira Music Player/0.2.0 (https://vira.wtf; support@vira.wtf)",
+      "X-Client-ID": "Vira/0.2.0 (https://vira.wtf; support@vira.wtf)",
       ...(headers || {}),
     },
   });
@@ -61,9 +63,7 @@ async function fetchText(url: string, headers?: Record<string, string>): Promise
 async function fetchLrcRed(track: Track): Promise<LyricsResult | null> {
   try {
     const q = `${track.title} ${track.artist}`.trim();
-    const search = await fetchJson<any>(`https://lrc.red/search.json?q=${encodeURIComponent(q)}`, {
-      "X-Client-ID": "Vira/0.2.0 (https://vira.wtf; support@vira.wtf)",
-    });
+    const search = await fetchJson<any>(`https://lrc.red/search.json?q=${encodeURIComponent(q)}`);
     const hits = Array.isArray(search?.hits) ? search.hits : [];
     if (hits.length === 0) return null;
 

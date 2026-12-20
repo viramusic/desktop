@@ -1,3 +1,4 @@
+import Avatar from "@/components/Avatar";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Settings } from "lucide-react";
 import type { AppConfig, BuiltInCollection, Route } from "@/types";
@@ -14,6 +15,7 @@ interface Props {
   config: AppConfig;
   playlists: PlaylistUi[];
   initial: string;
+  avatar: string | null;
   canBack: boolean;
   canForward: boolean;
   onBack: () => void;
@@ -23,7 +25,7 @@ interface Props {
 }
 
 /** Float layout: the wordmark, a pill of tabs in the middle, and the account on the right. */
-export default function FloatNav({ route, overlay, config, playlists, initial, canBack, canForward, onBack, onForward, onNavigate, onOpen }: Props) {
+export default function FloatNav({ route, overlay, config, playlists, initial, avatar, canBack, canForward, onBack, onForward, onNavigate, onOpen }: Props) {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -121,7 +123,7 @@ export default function FloatNav({ route, overlay, config, playlists, initial, c
           onClick={() => onOpen("profile")}
           className="w-8 h-8 rounded-full bg-elevated-2 hover:brightness-110 text-[13px] font-medium text-primary transition"
         >
-          {initial}
+          <Avatar src={avatar} initial={initial} className="w-full h-full rounded-[inherit]" />
         </button>
         <span className="w-px h-5 bg-[color:var(--border-subtle)] mx-1" />
         <WindowControls />
