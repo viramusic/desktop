@@ -1,0 +1,85 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Vira",
+  "version": "0.2.0",
+  "identifier": "com.vira.player",
+  "build": {
+    "beforeDevCommand": "npm run engine && npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run engine && npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Vira",
+        "width": 1380,
+        "height": 860,
+        "minWidth": 1040,
+        "minHeight": 700,
+        "decorations": false,
+        "transparent": false,
+        "shadow": true,
+        "resizable": true,
+        "center": true
+      },
+      {
+        "label": "mini",
+        "create": false,
+        "title": "Vira mini player",
+        "url": "index.html?window=mini",
+        "width": 340,
+        "height": 100,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "maximizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "focus": false
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["**"]
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["vira"] }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJEQzg4NkU0NzBBOTlFQTUKUldTbG5xbHc1SWJJTFVSWjV2UE9NTU14WWpsMEhWK3JRQlR1MzVhTXlaZmdra0RBL0RDTyt0aFQK",
+      "endpoints": ["https://api.vira.wtf/api/v1/updates/{{target}}/{{arch}}/{{current_version}}"],
+      "windows": { "installMode": "passive" }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "resources": { "engine/": "engine/", "media.py": "engine/media.py" },
+    "publisher": "Vira",
+    "category": "Music",
+    "shortDescription": "A sleek desktop music player",
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
+      }
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

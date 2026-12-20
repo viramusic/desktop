@@ -1,0 +1,33 @@
+[package]
+name = "vira"
+version = "0.2.0"
+description = "Vira - a sleek desktop music player"
+authors = ["Vira"]
+edition = "2021"
+
+[lib]
+name = "vira_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+directories = "5"
+discord-rich-presence = "0.2"
+rodio = { version = "0.19", features = ["mp3", "wav", "flac", "vorbis"] }
+dotenvy = "0.15"
+tauri-plugin-deep-link = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+open = { version = "5", features = ["shellexecute-on-windows"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
