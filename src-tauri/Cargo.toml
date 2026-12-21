@@ -1,6 +1,6 @@
 [package]
 name = "vira"
-version = "0.4.3"
+version = "0.4.4"
 description = "Vira - a sleek desktop music player"
 authors = ["Vira"]
 edition = "2021"
@@ -24,6 +24,9 @@ tauri-plugin-deep-link = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 open = { version = "5", features = ["shellexecute-on-windows"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Com", "Win32_Graphics_Gdi"] }
 
 [profile.release]
 codegen-units = 1

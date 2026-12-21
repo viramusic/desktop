@@ -1,3 +1,4 @@
+mod thumbbar;
 mod audio;
 mod config;
 mod discord;
@@ -283,6 +284,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             links::setup(app);
+            thumbbar::setup(app.handle());
             Ok(())
         })
         .manage(AudioState::new())
@@ -299,6 +301,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_credit_link,
+            thumbbar::set_thumb_playing,
             get_auth_session,
             set_auth_session,
             clear_auth_session,
