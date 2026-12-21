@@ -80,6 +80,8 @@ pub struct AppConfig {
     pub audio_quality: String,
     #[serde(default = "default_layout")]
     pub layout: String,
+    #[serde(default)]
+    pub crossfade: f32,
 }
 
 impl Default for AppConfig {
@@ -108,6 +110,7 @@ impl Default for AppConfig {
             volume_hold: true,
             audio_quality: default_audio_quality(),
             layout: default_layout(),
+            crossfade: 0.0,
         }
     }
 }

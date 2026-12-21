@@ -298,6 +298,7 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
+            open_credit_link,
             get_auth_session,
             set_auth_session,
             clear_auth_session,
@@ -325,4 +326,14 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+/// Opens one of the lyric credit sites in the browser. Only these sites, so the page can't open anything else.
+#[tauri::command]
+fn open_credit_link(url: String) -> Result<(), String> {
+    const ALLOWED: [&str; 2] = ["https://lrc.red", "https://lrclib.net"];
+    if !ALLOWED.contains(&url.as_str()) {
+        return Err("Not an allowed link".into());
+    }
+    open::that_detached(&url).map_err(|e| e.to_string())
 }
