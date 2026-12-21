@@ -1,0 +1,331 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Vira promo 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Inter:wght@400;500;600;700;800&display=block" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0d0d10; }
+  body { font-family: Inter, sans-serif; color: #f3f3f5; -webkit-font-smoothing: antialiased; }
+  .wide { font-family: Archivo, Inter, sans-serif; font-stretch: 125%; font-weight: 800; letter-spacing: -0.03em; }
+  .abs { position: absolute; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+  #glow { position: absolute; left: -160px; top: 260px; width: 1400px; height: 1400px; border-radius: 50%; transition: none; }
+  .cap { position: absolute; left: 0; right: 0; top: 230px; text-align: center; font-size: 84px; line-height: 1.02; padding: 0 60px; }
+  .sub { position: absolute; left: 0; right: 0; top: 420px; text-align: center; font-size: 32px; color: #9c9ca6; }
+
+  /* App windows: real size 1280x800, scaled into the frame. */
+  .win { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 50px 140px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.09); }
+  .cover { position: relative; overflow: hidden; }
+  .t { font-size: 13px; font-weight: 600; } .a { font-size: 12px; color: #9c9ca6; margin-top: 3px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+  .chip { position: absolute; left: 50%; top: 1460px; transform: translateX(-50%); height: 76px; padding: 0 38px; border-radius: 99px; display: flex; align-items: center; gap: 16px;
+    font-size: 36px; font-weight: 700; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); white-space: nowrap; }
+  .dot { width: 16px; height: 16px; border-radius: 50%; }
+  .svc { position: absolute; width: 200px; height: 200px; border-radius: 50px; display: flex; align-items: center; justify-content: center; box-shadow: 0 24px 70px rgba(0,0,0,.5); }
+  .svcl { position: absolute; width: 250px; text-align: center; font-size: 26px; font-weight: 600; color: #c9c9d1; }
+  .bar { position: absolute; left: 140px; width: 800px; height: 18px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="glow"></div>
+
+  <!-- 1. Hook -->
+  <div id="h1" class="abs wide" style="left:0;right:0;top:700px;text-align:center;font-size:150px;line-height:.95">ALL YOUR</div>
+  <div id="h2" class="abs wide" style="left:0;right:0;top:860px;text-align:center;font-size:150px;line-height:.95;color:#b5d6ff">MUSIC.</div>
+  <div id="h3" class="abs wide" style="left:0;right:0;top:1020px;text-align:center;font-size:150px;line-height:.95">ONE APP.</div>
+
+  <!-- 2. Wordmark -->
+  <div id="wm" class="abs" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <svg id="wmIcon" width="230" height="178" viewBox="0 0 45 35"><path fill="#b5d6ff" d="M4 0H11A4 4 0 0 1 15 4V19.6C15 21.5 17.3 22.4 18.6 21L37.4 1.3A4 4 0 0 1 40.3 0H41A4 4 0 0 1 45 4V8.5A4 4 0 0 1 43.9 11.3L23.4 33.6A4.5 4.5 0 0 1 20.1 35H4A4 4 0 0 1 0 31V4A4 4 0 0 1 4 0Z M32 28.5A6.5 6.5 0 1 1 45 28.5A6.5 6.5 0 1 1 32 28.5Z"/></svg>
+    <div id="wmText" class="wide" style="font-size:210px;line-height:1;margin-top:20px">vira</div>
+  </div>
+
+  <!-- 3. Layouts -->
+  <div id="capL" class="cap wide">Three layouts.<br><span style="color:#b5d6ff">Pick your vibe.</span></div>
+  <div id="winClassic" class="win"></div>
+  <div id="winFloat" class="win"></div>
+  <div id="winStudio" class="win"></div>
+  <div id="chip" class="chip"><span id="chipDot" class="dot"></span><span id="chipText">Classic</span></div>
+
+  <!-- 4. Lyrics -->
+  <div id="capY" class="cap wide">Lyrics that<br><span style="color:#fa2d48">move with you.</span></div>
+  <div id="winLyrics" class="win"></div>
+
+  <!-- 5. Playlist transfer -->
+  <div id="capT" class="cap wide">Bring your<br><span style="color:#b5d6ff">playlists.</span></div>
+  <div id="subT" class="sub">Paste a link. Vira does the rest.</div>
+  <svg id="lines" class="abs" style="left:0;top:0" width="1080" height="1920"></svg>
+  <div id="services"></div>
+  <div id="hub" class="abs" style="left:410px;top:1010px;width:260px;height:260px;border-radius:72px;background:#1d1d22;border:1px solid rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;box-shadow:0 30px 90px rgba(0,0,0,.6)">
+    <svg width="150" height="116" viewBox="0 0 45 35"><path fill="#b5d6ff" d="M4 0H11A4 4 0 0 1 15 4V19.6C15 21.5 17.3 22.4 18.6 21L37.4 1.3A4 4 0 0 1 40.3 0H41A4 4 0 0 1 45 4V8.5A4 4 0 0 1 43.9 11.3L23.4 33.6A4.5 4.5 0 0 1 20.1 35H4A4 4 0 0 1 0 31V4A4 4 0 0 1 4 0Z M32 28.5A6.5 6.5 0 1 1 45 28.5A6.5 6.5 0 1 1 32 28.5Z"/></svg>
+  </div>
+  <div id="prog" class="abs" style="left:0;right:0;top:1380px">
+    <div id="progText" style="text-align:center;font-size:34px;font-weight:600">Matching songs… 0 / 50</div>
+    <div class="bar" style="top:70px"><div id="progFill" style="height:100%;width:0;border-radius:99px;background:#b5d6ff"></div></div>
+  </div>
+
+  <!-- 6. End card -->
+  <div id="end" class="abs" style="inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+    <svg id="endIcon" width="190" height="147" viewBox="0 0 45 35"><path fill="#b5d6ff" d="M4 0H11A4 4 0 0 1 15 4V19.6C15 21.5 17.3 22.4 18.6 21L37.4 1.3A4 4 0 0 1 40.3 0H41A4 4 0 0 1 45 4V8.5A4 4 0 0 1 43.9 11.3L23.4 33.6A4.5 4.5 0 0 1 20.1 35H4A4 4 0 0 1 0 31V4A4 4 0 0 1 4 0Z M32 28.5A6.5 6.5 0 1 1 45 28.5A6.5 6.5 0 1 1 32 28.5Z"/></svg>
+    <div id="endText" class="wide" style="font-size:190px;line-height:1;margin-top:14px">vira</div>
+    <div id="endSub" style="font-size:40px;color:#9c9ca6;margin-top:26px">Free on Windows and the web</div>
+    <div id="endUrl" class="pill" style="margin-top:46px;height:84px;padding:0 46px;font-size:40px;background:#b5d6ff;color:#0c2142">vira.wtf</div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, s, d) => clamp((t - s) / d);
+const out3 = (x) => 1 - Math.pow(1 - x, 3);
+const outBack = (x) => { const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const inOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const lerp = (a, b, x) => a + (b - a) * x;
+const vis = (t, a, b, f = 0.25) => clamp(prog(t, a, f) * (1 - prog(t, b - f, f)));
+
+/* Every cut lands on a beat: Headlines runs at about 76 BPM (152 double time). */
+const BEAT = 60 / 76;
+const B = (n) => n * BEAT;
+window.DURATION = B(32);
+
+/* Made-up songs with flat gradient covers, so no real artwork appears. */
+const SONGS = [
+  ["Midnight Static", "Nova Reyes", "#ff5f6d", "#5b247a"],
+  ["Low Orbit", "The Glass Tides", "#36d1dc", "#1e3c72"],
+  ["Paper Planes Home", "Ivy Lane", "#f7971e", "#7b2d26"],
+  ["Golden Hour Drive", "Kairo", "#f9d423", "#c0392b"],
+  ["Static Hearts", "Juno Park", "#a18cd1", "#3a1c71"],
+  ["Coastline", "Selene Ray", "#43e97b", "#0f5b5c"],
+  ["After Dark", "Mason Vale", "#ff9a9e", "#5c2a4d"],
+  ["Northbound", "Elio Cruz", "#4facfe", "#2b2d6e"],
+];
+const art = (i, size, r = 8) => {
+  const [, , a, b] = SONGS[i % SONGS.length];
+  return `<div class="cover" style="width:${size}px;height:${size}px;border-radius:${r}px;background:linear-gradient(135deg,${a},${b})">
+    <span class="abs" style="left:22%;top:22%;width:56%;height:56%;border-radius:50%;border:${Math.max(2, size / 40)}px solid rgba(255,255,255,.35)"></span></div>`;
+};
+const shelf = (size, gap, n = 5, r = 8) => SONGS.slice(0, n).map((s, i) =>
+  `<div style="width:${size}px">${art(i, size, r)}<div class="t" style="margin-top:10px">${s[0]}</div><div class="a">${s[1]}</div></div>`).join(`<div style="width:${gap}px;flex:none"></div>`);
+const ctrl = (fill = "#f3f3f5", s = 1) => `<svg width="${22 * s}" height="${22 * s}" viewBox="0 0 24 24" fill="${fill}"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>`;
+const mark = (c, s = 28) => `<svg width="${s}" height="${s * 35 / 45}" viewBox="0 0 45 35"><path fill="${c}" d="M4 0H11A4 4 0 0 1 15 4V19.6C15 21.5 17.3 22.4 18.6 21L37.4 1.3A4 4 0 0 1 40.3 0H41A4 4 0 0 1 45 4V8.5A4 4 0 0 1 43.9 11.3L23.4 33.6A4.5 4.5 0 0 1 20.1 35H4A4 4 0 0 1 0 31V4A4 4 0 0 1 4 0Z M32 28.5A6.5 6.5 0 1 1 45 28.5A6.5 6.5 0 1 1 32 28.5Z"/></svg>`;
+const icon = (c) => `<span style="width:22px;height:22px;border-radius:6px;border:2px solid ${c};display:block"></span>`;
+
+/* Classic: icon rail, rounded page, player along the bottom. */
+$("winClassic").style.background = "#101012";
+$("winClassic").innerHTML = `
+  <div style="display:flex;height:724px">
+    <div style="width:64px;display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:14px">${mark("#b5d6ff", 30)}${[0,1,2,3].map(() => icon("#9c9ca6")).join("")}
+      <div style="width:28px;height:1px;background:rgba(255,255,255,.1)"></div>${[0,1,2,3].map((i) => art(i + 2, 40, 8)).join("")}</div>
+    <div style="flex:1;margin:10px 10px 0 0;border-radius:16px;background:#19191c;padding:34px 36px;overflow:hidden;position:relative">
+      <div style="position:absolute;right:30px;top:20px;width:360px;height:200px;background:radial-gradient(circle,rgba(181,214,255,.35),transparent 65%)"></div>
+      <div class="wide" style="font-size:44px;line-height:.95">My<br><span style="color:#b5d6ff;font-size:70px">Wave</span></div>
+      <div style="margin-top:22px;display:flex;gap:10px"><span class="pill" style="background:#b5d6ff;color:#0c2142">▶ Play</span></div>
+      <div class="wide" style="font-size:24px;margin-top:38px">Start <span style="color:#b5d6ff">listening</span></div>
+      <div style="display:flex;margin-top:16px">${shelf(176, 20)}</div>
+    </div>
+  </div>
+  <div style="height:76px;display:flex;align-items:center;padding:0 16px;gap:14px">
+    ${art(0, 48)}<div><div class="t">${SONGS[0][0]}</div><div class="a">${SONGS[0][1]}</div></div>
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px">
+      <div style="width:36px;height:36px;border-radius:50%;background:#b5d6ff;display:flex;align-items:center;justify-content:center">${ctrl("#0c2142", .8)}</div>
+      <div style="width:460px;height:4px;border-radius:9px;background:rgba(255,255,255,.12)"><div class="pbar" style="height:100%;width:40%;background:#b5d6ff;border-radius:9px"></div></div>
+    </div><div style="width:200px"></div>
+  </div>`;
+
+/* Float: glowing backdrop, pill nav on top, floating player. */
+$("winFloat").style.background = "#101012";
+$("winFloat").innerHTML = `
+  <div style="position:absolute;inset:0;background:radial-gradient(45% 70% at 25% 0%,rgba(115,91,236,.45),transparent),radial-gradient(35% 60% at 85% 0%,rgba(171,79,179,.35),transparent)"></div>
+  <div style="position:relative;display:flex;justify-content:center;padding-top:18px">
+    <div style="display:flex;gap:6px;padding:6px;border-radius:99px;background:rgba(40,40,46,.8);border:1px solid rgba(255,255,255,.1)">
+      <span class="pill" style="background:#735bec;color:#fff">Home</span><span class="pill" style="color:#9c9ca6">Search</span><span class="pill" style="color:#9c9ca6">Library</span></div>
+  </div>
+  <div style="position:relative;padding:40px 60px">
+    <div style="font-size:64px;font-weight:800;letter-spacing:-.04em">Good evening</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px">${[0,1,2,3,4,5].map((i) =>
+      `<div style="display:flex;align-items:center;gap:14px;border-radius:14px;background:rgba(255,255,255,.07);overflow:hidden">${art(i, 64, 0)}<div class="t">${SONGS[i][0]}</div></div>`).join("")}</div>
+    <div style="display:flex;margin-top:30px">${shelf(184, 22, 5, 18)}</div>
+  </div>
+  <div style="position:absolute;left:120px;right:120px;bottom:18px;height:68px;border-radius:20px;background:rgba(36,36,42,.92);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:14px;padding:0 14px">
+    ${art(3, 44, 12)}<div><div class="t">${SONGS[3][0]}</div><div class="a">${SONGS[3][1]}</div></div><div style="flex:1"></div>
+    <div style="width:38px;height:38px;border-radius:50%;background:#735bec;display:flex;align-items:center;justify-content:center">${ctrl("#fff", .8)}</div><div style="flex:1"></div>
+  </div>`;
+
+/* Studio: labeled sidebar, now-playing bar on top, bold titles. */
+const studioTop = (i) => `
+  <div style="height:62px;display:flex;align-items:center;gap:16px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.08);position:relative">
+    <div style="position:absolute;left:30%;width:40%;top:-40px;height:150px;background:linear-gradient(90deg,${SONGS[i][2]}55,${SONGS[i][3]}55);filter:blur(40px)"></div>
+    <div style="display:flex;gap:16px;align-items:center;position:relative">${ctrl("#f5f5f7", 1.1)}</div>
+    <div style="flex:1;display:flex;justify-content:center;position:relative"><div style="width:520px;height:46px;border-radius:12px;background:rgba(44,44,46,.8);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;overflow:hidden;position:relative">
+      ${art(i, 46, 0)}<div style="flex:1;text-align:center"><div class="t">${SONGS[i][0]}</div><div class="a" style="margin-top:1px">${SONGS[i][1]}</div></div>
+      <div style="position:absolute;left:0;bottom:0;height:3px;width:46%;background:#fa2d48"></div></div></div>
+    <div style="width:110px;height:4px;border-radius:9px;background:#fa2d48;position:relative"></div>
+  </div>`;
+const studioSide = `
+  <div style="width:232px;background:#28282a;border-right:1px solid rgba(255,255,255,.08);padding:18px 14px;font-size:14px">
+    ${mark("#fa2d48", 28)}
+    <div style="margin-top:18px;height:32px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#98989d;display:flex;align-items:center;padding:0 10px">Search</div>
+    <div style="margin-top:14px;padding:7px 10px;border-radius:7px;background:rgba(255,255,255,.1);font-weight:600"><span style="color:#fa2d48">●</span>&nbsp; Home</div>
+    <div style="padding:7px 10px"><span style="color:#fa2d48">●</span>&nbsp; Library</div>
+    <div style="padding:14px 10px 4px;font-size:11px;color:#98989d;font-weight:600">Library</div>
+    ${["Liked Songs", "Recently Played", "On This Device"].map((n) => `<div style="padding:7px 10px"><span style="color:#fa2d48">♥</span>&nbsp; ${n}</div>`).join("")}
+    <div style="padding:14px 10px 4px;font-size:11px;color:#98989d;font-weight:600">Playlists</div>
+    ${["Late Night Drive", "Gym Mix", "Sunday Reset"].map((n, i) => `<div style="padding:6px 10px;display:flex;gap:10px;align-items:center">${art(i + 4, 20, 4)}${n}</div>`).join("")}
+  </div>`;
+$("winStudio").style.background = "#1f1f1f";
+$("winStudio").innerHTML = `<div style="display:flex;height:800px">${studioSide}
+  <div style="flex:1;display:flex;flex-direction:column">${studioTop(1)}
+    <div style="padding:30px 34px">
+      <div style="font-size:42px;font-weight:800;letter-spacing:-.03em">Home</div>
+      <div style="margin-top:16px;font-size:12px;font-weight:700;color:#98989d;letter-spacing:.05em">YOUR STATION</div>
+      <div style="font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:2px">Tonight's drift</div>
+      <div style="margin-top:16px"><span class="pill" style="background:#fa2d48;color:#fff;border-radius:9px">▶ Play</span></div>
+      <div style="font-size:24px;font-weight:800;letter-spacing:-.02em;margin-top:30px">Start listening</div>
+      <div style="display:flex;margin-top:14px">${shelf(168, 20, 5, 10)}</div>
+    </div>
+  </div></div>`;
+
+/* Studio lyrics view: cover and info left, lyrics right. */
+const LYRICS = ["City lights are fading slow", "I keep the radio low", "Every song still sounds like you", "Turn it up, we're driving through", "Nowhere else I'd rather go"];
+$("winLyrics").style.background = "#1f1f1f";
+$("winLyrics").innerHTML = `<div style="display:flex;height:800px">${studioSide}
+  <div style="flex:1;display:flex;flex-direction:column;position:relative">
+    <div style="position:absolute;inset:0;background:linear-gradient(135deg,${SONGS[0][2]}55,${SONGS[0][3]}88);filter:blur(30px)"></div>
+    <div style="position:relative">${studioTop(0)}</div>
+    <div style="flex:1;display:flex;position:relative">
+      <div style="width:42%;display:flex;flex-direction:column;justify-content:center;padding:0 44px">
+        ${art(0, 300, 18)}
+        <div style="font-size:22px;font-weight:800;margin-top:20px">${SONGS[0][0]}</div><div style="font-size:15px;color:#c9c9d1">${SONGS[0][1]}</div>
+        <div style="margin-top:16px;height:4px;border-radius:9px;background:rgba(255,255,255,.2)"><div class="lp" style="height:100%;width:30%;background:#fff;border-radius:9px"></div></div>
+      </div>
+      <div id="lyrBox" style="flex:1;position:relative;overflow:hidden">${LYRICS.map((l) => `<div class="ly" style="position:absolute;left:10px;right:40px;font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.15;transform-origin:left center">${l}</div>`).join("")}</div>
+    </div>
+  </div></div>`;
+const LY = [...document.querySelectorAll(".ly")];
+
+/* Playlist services, with their own marks drawn simply. */
+const SERVICES = [
+  ["Spotify", "#1ed760", `<svg width="120" height="120" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#000"/><path d="M6 9.2c4-1.2 8.6-.8 12 1.2M6.7 12.4c3.3-.9 7-.6 9.9 1.1M7.4 15.4c2.6-.7 5.4-.5 7.7.9" stroke="#1ed760" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`],
+  ["Apple Music", "linear-gradient(160deg,#fb5c74,#fa233b)", `<svg width="110" height="110" viewBox="0 0 24 24" fill="#fff"><path d="M18.5 3.2v11.6a3 3 0 1 1-1.7-2.7V7.4L9.5 9v8.2a3 3 0 1 1-1.7-2.7V5.6z"/></svg>`],
+  ["YouTube Music", "#ff0000", `<svg width="130" height="130" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M10 8.8v6.4l5.4-3.2z" fill="#fff"/></svg>`],
+  ["SoundCloud", "linear-gradient(160deg,#ff8800,#ff3300)", `<svg width="140" height="140" viewBox="0 0 24 24" fill="#fff"><path d="M3 15.5v-2M5 16v-4M7 16v-5M9 16V9.5" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/><path d="M11 16V8.4c.6-.3 1.3-.4 2-.4a4.6 4.6 0 0 1 4.5 3.8A2.4 2.4 0 1 1 18.6 16z"/></svg>`],
+];
+const SPOTS = [[65, 640], [315, 640], [565, 640], [815, 640]];
+$("services").innerHTML = SERVICES.map(([name, bg, svg], i) =>
+  `<div class="svc" id="svc${i}" style="left:${SPOTS[i][0]}px;top:${SPOTS[i][1] - 100}px;background:${bg}">${svg}</div>
+   <div class="svcl" id="svl${i}" style="left:${SPOTS[i][0] - 25}px;top:${SPOTS[i][1] + 115}px">${name}</div>`).join("");
+
+const placeWin = (el, scale, x, y) => { el.style.transform = `translate(${x}px,${y}px) scale(${scale})`; };
+
+window.render = (t) => {
+  const beat = t / BEAT;
+  const pulse = Math.pow(1 - (beat % 1), 4); // a little kick on every beat
+
+  // Background glow changes colour with the scene.
+  const glowColour = t < B(14) ? "181,214,255" : t < B(18) ? "250,45,72" : "181,214,255";
+  $("glow").style.background = `radial-gradient(circle, rgba(${glowColour},${0.12 + pulse * 0.05}), transparent 62%)`;
+
+  // 1. Hook: three words, one per beat. Beats 0-4.
+  [["h1", 0], ["h2", 1], ["h3", 2]].forEach(([id, n]) => {
+    const k = outBack(prog(t, B(n), 0.3));
+    $(id).style.opacity = clamp(prog(t, B(n), 0.08)) * (1 - prog(t, B(4) - 0.15, 0.15));
+    $(id).style.transform = `scale(${lerp(1.5, 1, clamp(k, 0, 1.2))})`;
+  });
+
+  // 2. Wordmark, beats 4-6.
+  const w = out3(prog(t, B(4), 0.5));
+  $("wm").style.opacity = clamp(prog(t, B(4), 0.1)) * (1 - prog(t, B(6) - 0.15, 0.15));
+  $("wmIcon").style.transform = `rotate(${(1 - w) * -90}deg) scale(${lerp(0.4, 1, w)})`;
+  $("wmText").style.letterSpacing = `${lerp(40, -6, w)}px`;
+
+  // 3. Layouts: Classic, Float, Studio, three beats each. Beats 6-15.
+  const L = [["winClassic", "Classic", "#b5d6ff"], ["winFloat", "Float", "#735bec"], ["winStudio", "Studio", "#fa2d48"]];
+  $("capL").style.opacity = vis(t, B(6), B(15));
+  $("capL").style.transform = `translateY(${(1 - out3(prog(t, B(6), 0.5))) * 40}px)`;
+  let current = null;
+  L.forEach(([id, label, colour], i) => {
+    const start = B(6 + i * 3), end = B(9 + i * 3);
+    const inK = out3(prog(t, start, 0.45));
+    const outK = i === 2 ? inOut(prog(t, B(15) - 0.3, 0.3)) : inOut(prog(t, end - 0.05, 0.35));
+    const el = $(id);
+    el.style.opacity = t < start ? 0 : (1 - outK);
+    const s = 0.78 * lerp(1.12, 1, inK) * lerp(1, 0.92, outK);
+    placeWin(el, s, 540 - 640 * s + (1 - inK) * 300 - outK * 300, 960 - 400 * s + 40);
+    if (t >= start && t < end) current = [label, colour];
+  });
+  $("chip").style.opacity = vis(t, B(6.3), B(15));
+  if (current) { $("chipText").textContent = current[0]; $("chipDot").style.background = current[1]; }
+  $("chip").style.transform = `translateX(-50%) scale(${1 + pulse * 0.04})`;
+  document.querySelectorAll(".pbar").forEach((b) => (b.style.width = `${30 + (t % 8) * 6}%`));
+
+  // 4. Lyrics, beats 15-19.
+  $("capY").style.opacity = vis(t, B(15), B(19));
+  $("capY").style.transform = `translateY(${(1 - out3(prog(t, B(15), 0.5))) * 40}px)`;
+  const ly = $("winLyrics");
+  const yk = out3(prog(t, B(15), 0.5));
+  ly.style.opacity = vis(t, B(15), B(19), 0.3);
+  placeWin(ly, 0.78 * lerp(1.1, 1, yk), 540 - 640 * 0.78, 960 - 400 * 0.78 + 40);
+  const step = Math.max(0, (t - B(15.5)) / BEAT);
+  const active = Math.min(LY.length - 1, Math.floor(step));
+  const glide = inOut(clamp((step % 1) / 0.4));
+  LY.forEach((el, i) => {
+    const on = i === active;
+    el.style.top = `${210 + (i - (active - 1 + (step > 0 ? glide : 0))) * 70}px`;
+    el.style.color = on ? "#fff" : "rgba(255,255,255,.35)";
+    el.style.transform = `scale(${on ? 1 : 0.86})`;
+  });
+  document.querySelectorAll(".lp").forEach((b) => (b.style.width = `${20 + step * 8}%`));
+
+  // 5. Playlist transfer, beats 19-28: one service per beat, then they flow into Vira.
+  const T0 = B(19);
+  $("capT").style.opacity = vis(t, T0, B(28));
+  $("subT").style.opacity = vis(t, T0 + 0.3, B(28));
+  for (let i = 0; i < 4; i++) {
+    const k = outBack(prog(t, T0 + B(0.5 + i), 0.4));
+    const gone = vis(t, T0, B(28));
+    $(`svc${i}`).style.opacity = clamp(prog(t, T0 + B(0.5 + i), 0.1)) * gone;
+    $(`svc${i}`).style.transform = `scale(${clamp(k, 0, 1.3) * (1 + (t > T0 + B(4.5) ? pulse * 0.05 : 0))})`;
+    $(`svl${i}`).style.opacity = clamp(prog(t, T0 + B(0.7 + i), 0.2)) * gone;
+  }
+  const hubK = outBack(prog(t, T0 + B(4.5), 0.45));
+  $("hub").style.opacity = clamp(prog(t, T0 + B(4.5), 0.1)) * vis(t, T0, B(28));
+  $("hub").style.transform = `scale(${clamp(hubK, 0, 1.3) * (1 + pulse * 0.05)})`;
+  // Lines from each service into Vira, with a dot travelling along them.
+  const lk = prog(t, T0 + B(4.7), 0.6);
+  const flow = (t * 0.9) % 1;
+  $("lines").style.opacity = vis(t, T0 + B(4.7), B(28));
+  $("lines").innerHTML = SPOTS.map(([x, y]) => {
+    const sx = x + 100, sy = y + 150, ex = 540, ey = 1140;
+    const mx = lerp(sx, ex, lk), my = lerp(sy, ey, lk);
+    const dx = lerp(sx, ex, flow * lk), dy = lerp(sy, ey, flow * lk);
+    return `<line x1="${sx}" y1="${sy}" x2="${mx}" y2="${my}" stroke="rgba(181,214,255,.35)" stroke-width="4" stroke-dasharray="10 12"/>
+            <circle cx="${dx}" cy="${dy}" r="10" fill="#b5d6ff"/>`;
+  }).join("");
+  // The hub sits between the rows; move services' lines behind it by z-order of elements.
+  const pk = prog(t, T0 + B(5.5), B(3));
+  $("prog").style.opacity = vis(t, T0 + B(5.3), B(28));
+  const n = Math.round(out3(pk) * 50);
+  $("progText").textContent = n >= 50 ? "50 / 50 songs matched ✓" : `Matching songs… ${n} / 50`;
+  $("progFill").style.width = `${out3(pk) * 100}%`;
+
+  // 6. End card, beats 28-32.
+  const e = out3(prog(t, B(28), 0.6));
+  $("end").style.opacity = clamp(prog(t, B(28), 0.15));
+  $("endIcon").style.transform = `scale(${lerp(0.5, 1, e) * (1 + pulse * 0.04)})`;
+  $("endText").style.letterSpacing = `${lerp(30, -6, e)}px`;
+  $("endSub").style.opacity = out3(prog(t, B(29), 0.4));
+  $("endUrl").style.opacity = out3(prog(t, B(30), 0.4));
+  $("endUrl").style.transform = `scale(${lerp(0.8, 1, outBack(prog(t, B(30), 0.4))) * (1 + (t > B(30) ? pulse * 0.05 : 0))})`;
+};
+
+if (!navigator.webdriver) {
+  const t0 = performance.now();
+  (function tick() { render(((performance.now() - t0) / 1000) % window.DURATION); requestAnimationFrame(tick); })();
+} else render(0);
+</script>
+</body>
+</html>
