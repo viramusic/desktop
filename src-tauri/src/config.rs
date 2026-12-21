@@ -82,6 +82,8 @@ pub struct AppConfig {
     pub layout: String,
     #[serde(default)]
     pub crossfade: f32,
+    #[serde(default = "default_true")]
+    pub holiday: bool,
 }
 
 impl Default for AppConfig {
@@ -111,6 +113,7 @@ impl Default for AppConfig {
             audio_quality: default_audio_quality(),
             layout: default_layout(),
             crossfade: 0.0,
+            holiday: true,
         }
     }
 }
