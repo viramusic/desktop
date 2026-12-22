@@ -6,6 +6,7 @@ mod links;
 mod media;
 mod oauth;
 mod overlay;
+mod rest;
 
 use audio::AudioState;
 use config::{AppConfig, WaveConfig};
@@ -291,6 +292,9 @@ pub fn run() {
         .on_window_event(|window, event| match event {
             WindowEvent::Moved(position) if window.label() == overlay::MINI && window.is_visible().unwrap_or(false) => {
                 overlay::remember_position(position.x, position.y);
+            }
+            WindowEvent::Resized(_) if window.label() == "main" => {
+                rest::set_resting(window, window.is_minimized().unwrap_or(false));
             }
             // The music plays in the main window, so closing it closes Vira, mini player included.
             WindowEvent::Destroyed if window.label() == "main" => {

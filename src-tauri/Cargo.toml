@@ -1,6 +1,6 @@
 [package]
 name = "vira"
-version = "0.4.9"
+version = "0.4.10"
 description = "Vira - a sleek desktop music player"
 authors = ["Vira"]
 edition = "2021"
@@ -27,6 +27,9 @@ open = { version = "5", features = ["shellexecute-on-windows"] }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Com", "Win32_Graphics_Gdi"] }
+# The same versions Tauri uses, to reach the page's own settings.
+webview2-com = "0.39"
+windows-core = "0.62"
 
 [profile.release]
 codegen-units = 1
