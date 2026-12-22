@@ -165,7 +165,7 @@ fn show(client: &mut Option<DiscordIpcClient>, song: Option<&Song>) -> Result<()
             // has no field for that, so the message is written out here.
             let mut activity = serde_json::json!({
                 "name": song.title,
-                "type": 0,
+                "type": 2, // Listening
                 "status_display_type": 0,
                 "details": song.artist,
                 "assets": { "large_text": "Vira Music" },
