@@ -84,6 +84,7 @@ export async function setDiscordRpc(
   trackTitle?: string | null,
   artist?: string | null,
   coverUrl?: string | null,
+  link?: string | null,
   position = 0,
 ): Promise<void> {
   if (!isTauri()) return;
@@ -93,6 +94,7 @@ export async function setDiscordRpc(
       trackTitle: trackTitle ?? null,
       artist: artist ?? null,
       coverUrl: coverUrl ?? null,
+      link: link ?? null,
       position,
     });
   } catch (err) {

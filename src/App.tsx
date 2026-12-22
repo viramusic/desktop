@@ -161,6 +161,9 @@ export default function App() {
   return <MainApp key={authUser?.email ?? "guest"} authUser={authUser} onLogout={handleLogout} />;
 }
 
+/** How many seconds before a crossfade the next song starts loading. */
+const PREPARE_AHEAD = 30;
+
 function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: () => Promise<void> }) {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_CONFIG);
   const [configLoaded, setConfigLoaded] = useState(false);
@@ -516,26 +519,63 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
     if (audioRef.current) audioRef.current.volume = clamp(configRef.current.volume, 0, 1);
   }, []);
 
-  /** Whether a song follows the current one, by the same rules advanceNextTrack uses. */
-  const hasNextTrack = () => {
-    if (isGuest()) return false;
+  /** The song that follows the current one, by the same rules advanceNextTrack uses. */
+  const followingTrack = (): Track | undefined => {
+    if (isGuest()) return undefined;
     const q = queueRef.current;
-    const next = currentIndexRef.current + 1;
-    if (next < q.length && (configRef.current.wave.autoplaySimilar || q[next].queueSource !== "recommended")) return true;
-    return repeatRef.current === "all" && q.length > 1;
+    const next = q[currentIndexRef.current + 1];
+    if (next && (configRef.current.wave.autoplaySimilar || next.queueSource !== "recommended")) return next;
+    return repeatRef.current === "all" && q.length > 1 ? q[0] : undefined;
+  };
+
+  // Ahead of a crossfade, the next song is loaded on the spare element, so it can start the
+  // moment the fade does. The key is the pair of songs it was loaded for, so each loads once.
+  const preparedRef = useRef<string | null>(null);
+  const prepareNextRef = useRef(() => {});
+  prepareNextRef.current = () => {
+    const cur = queueRef.current[currentIndexRef.current];
+    const next = followingTrack();
+    const spare = spareAudioRef.current;
+    if (!cur || !next || !spare || fadeRef.current) return;
+    const key = `${cur.id}>${next.id}`;
+    if (preparedRef.current === key) return;
+    preparedRef.current = key;
+    delete spare.dataset.viraSrc;
+    delete spare.dataset.viraTrack;
+    void resolvePlayableSource(next).then((source) => {
+      // Skipped, reordered or switched players while the link was on its way.
+      if (!source || preparedRef.current !== key || spareAudioRef.current !== spare || fadeRef.current) return;
+      spare.dataset.viraSrc = source;
+      spare.dataset.viraTrack = next.id;
+      spare.preload = "auto";
+      spare.volume = 0;
+      spare.src = source;
+      spare.load();
+    });
+  };
+  /** Whether the spare element holds the next song and could play it right now. */
+  const nextIsReady = () => {
+    const spare = spareAudioRef.current;
+    const next = followingTrack();
+    return !!spare && !!next && spare.dataset.viraTrack === next.id && !spare.error && spare.readyState >= 3;
   };
 
   const startCrossfadeRef = useRef((_seconds: number) => {});
   startCrossfadeRef.current = (seconds: number) => {
     const old = audioRef.current;
     const next = spareAudioRef.current;
-    if (!old || !next || fadeRef.current) return;
-    // Swap roles: the old song keeps playing on its element, the next one loads on the other.
+    const track = followingTrack();
+    const source = next?.dataset.viraSrc;
+    if (!old || !next || !track || !source || fadeRef.current) return;
+    // Swap roles: the old song keeps playing on its element, the next one is loaded on the other.
     audioRef.current = next;
     spareAudioRef.current = old;
-    delete next.dataset.viraSrc;
-    delete next.dataset.viraTrack;
+    preparedRef.current = null;
     next.volume = 0;
+    void next.play().catch(() => {});
+    // The queue gets the same link, so the song isn't looked up and loaded again.
+    if (track.source !== source) setQueue((prev) => prev.map((t) => (t.id === track.id ? { ...t, source } : t)));
+    setDuration(Number.isFinite(next.duration) ? next.duration : track.duration || 0);
     const started = performance.now();
     const step = () => {
       if (fadeRef.current?.old !== old) return;
@@ -569,6 +609,7 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
     const elements = [make(0), make(1)];
     audioRef.current = elements[0];
     spareAudioRef.current = elements[1];
+    preparedRef.current = null;
 
     const detach = elements.map((audio) => {
       // Only the active element drives the player; the fading one just plays out.
@@ -582,8 +623,13 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
         const left = d - audio.currentTime;
         if (
           fade > 0 && !fadeRef.current && isPlayingRef.current && !activeVideoRef.current &&
-          repeatRef.current !== "one" && Number.isFinite(d) && d > fade + 5 && left <= fade && left > 0.5 && hasNextTrack()
-        ) startCrossfadeRef.current(left);
+          repeatRef.current !== "one" && Number.isFinite(d) && d > fade + 5
+        ) {
+          if (left > fade + PREPARE_AHEAD) preparedRef.current = null;
+          else prepareNextRef.current();
+          // If the next song is late, the fade starts when it's here, and is shorter.
+          if (left <= fade && left > 0.5 && nextIsReady()) startCrossfadeRef.current(left);
+        }
       };
       const onMeta = () => {
         if (!active()) return;
@@ -792,14 +838,16 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
   // Discord RPC sync (best-effort)
   useEffect(() => {
     if (!configLoaded) return;
+    const id = currentTrack && shareId(currentTrack);
     void setDiscordRpc(
       config.discordRpc && isPlaying,
       currentTrack?.title ?? null,
       currentTrack?.artist ?? null,
       currentTrack?.cover ?? null,
+      id ? linkFor({ type: "track", id }) : null,
       audioRef.current?.dataset.viraTrack === currentTrack?.id ? audioRef.current?.currentTime : 0,
     );
-  }, [config.discordRpc, configLoaded, isPlaying, currentTrack?.title, currentTrack?.artist, currentTrack?.cover]);
+  }, [config.discordRpc, configLoaded, isPlaying, currentTrack?.id, currentTrack?.title, currentTrack?.artist, currentTrack?.cover]);
 
   useEffect(() => {
     if (!currentTrack?.id) return;

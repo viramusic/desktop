@@ -3,7 +3,6 @@
 //! One background thread talks to Discord, because it can be closed, starting up or slow.
 //! The app only says what should be shown; the thread keeps trying until it is.
 
-use discord_rich_presence::activity::{Activity, Assets, Timestamps};
 use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
 use std::io::Write;
 use std::path::PathBuf;
@@ -23,6 +22,7 @@ struct Song {
     title: String,
     artist: String,
     cover: Option<String>,
+    link: Option<String>,
     started: i64,
 }
 
@@ -43,6 +43,7 @@ pub fn set_discord_rpc(
     track_title: Option<String>,
     artist: Option<String>,
     cover_url: Option<String>,
+    link: Option<String>,
     position: Option<f64>,
 ) {
     let song = enabled.then(|| {
@@ -51,6 +52,7 @@ pub fn set_discord_rpc(
             title: fit(track_title.as_deref().unwrap_or("Listening on Vira")),
             artist: fit(artist.as_deref().unwrap_or("My Wave")),
             cover: cover_url.filter(|u| u.starts_with("https://") && u.len() <= 256),
+            link: link.filter(|u| u.starts_with("https://") && u.len() <= 512),
             started: now - position.unwrap_or(0.0).max(0.0) as i64,
         }
     });
@@ -159,17 +161,28 @@ fn show(client: &mut Option<DiscordIpcClient>, song: Option<&Song>) -> Result<()
     match song {
         None => connection.clear_activity(),
         Some(song) => {
-            let mut assets = Assets::new().large_text("Vira Music");
+            // The song's title replaces the Discord app's own name as the heading. The library
+            // has no field for that, so the message is written out here.
+            let mut activity = serde_json::json!({
+                "name": song.title,
+                "type": 0,
+                "status_display_type": 0,
+                "details": song.artist,
+                "assets": { "large_text": "Vira Music" },
+                "timestamps": { "start": song.started },
+            });
             if let Some(cover) = &song.cover {
-                assets = assets.large_image(cover);
+                activity["assets"]["large_image"] = cover.as_str().into();
             }
-            connection.set_activity(
-                Activity::new()
-                    .details(&song.title)
-                    .state(&song.artist)
-                    .assets(assets)
-                    .timestamps(Timestamps::new().start(song.started)),
-            )
+            if let Some(link) = &song.link {
+                activity["buttons"] = serde_json::json!([{ "label": "Play Song", "url": link }]);
+            }
+            let message = serde_json::json!({
+                "cmd": "SET_ACTIVITY",
+                "args": { "pid": std::process::id(), "activity": activity },
+                "nonce": song.started.to_string(),
+            });
+            connection.send(message, 1)
         }
     }
     .map_err(lost)?;
