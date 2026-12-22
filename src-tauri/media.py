@@ -8,7 +8,7 @@ import hashlib, io, json, os, re, secrets, shutil, ssl, sys, threading, time, ur
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-HERE = os.path.dirname(os.path.abspath(sys.executable))  # lib/ is next to Python
+HERE = os.path.dirname(os.path.abspath(sys.executable)) if sys.platform == "win32" else os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.abspath(sys.argv[1])
 os.makedirs(DATA, exist_ok=True)
 sys.pycache_prefix = os.path.join(DATA, "pycache")  # the install folder stays as installed

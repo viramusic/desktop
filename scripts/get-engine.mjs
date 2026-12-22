@@ -15,6 +15,15 @@ const PARTS = [
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), "../src-tauri/engine");
 const stamp = join(dir, "parts.json");
+if (process.platform !== "win32") {
+  const linuxStamp = join(dir, "linux-parts.json");
+  const wantedLinux = JSON.stringify({ packages: ["yt-dlp", "certifi"] });
+  if (existsSync(linuxStamp) && readFileSync(linuxStamp, "utf8") === wantedLinux) process.exit(0);
+  mkdirSync(join(dir, "lib"), { recursive: true });
+  execFileSync("python3", ["-m", "pip", "install", "--disable-pip-version-check", "--target", join(dir, "lib"), "yt-dlp", "certifi"], { stdio: "inherit" });
+  writeFileSync(linuxStamp, wantedLinux);
+  process.exit(0);
+}
 const wanted = JSON.stringify(PARTS);
 if (existsSync(stamp) && readFileSync(stamp, "utf8") === wanted) process.exit(0);
 
