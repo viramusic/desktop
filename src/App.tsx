@@ -48,6 +48,7 @@ import { API_ORIGIN, mediaUrl, clamp, cn, trackCover, uid } from "@/lib/utils";
 import { clearSession, getSessionUser, type AuthUser } from "@/lib/auth";
 import { getOnboardingState, getSimilarTracks, postListeningHistory, authHeaders } from "@/lib/viraApi";
 import { isTauri } from "@/lib/utils";
+import { rustAudio } from "@/lib/rustPlayer";
 import { ActionsProvider, type Actions } from "@/lib/actions";
 import { usePlaylists } from "@/lib/usePlaylists";
 import { usePlays } from "@/lib/usePlays";
@@ -499,12 +500,13 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
   // Two audio elements: the active one is audioRef.current. During a crossfade the other one
   // keeps playing the old song while it fades out, and the active one starts the next song.
   const spareAudioRef = useRef<HTMLAudioElement | null>(null);
-  const fadeRef = useRef<{ old: HTMLAudioElement; timer: number } | null>(null);
+  const fadeRef = useRef<{ old: HTMLAudioElement; timer: number; step: () => void } | null>(null);
 
   const finishFade = useCallback(() => {
     const fade = fadeRef.current;
     if (!fade) return;
     window.clearInterval(fade.timer);
+    fade.old.removeEventListener("timeupdate", fade.step);
     fadeRef.current = null;
     fade.old.pause();
     delete fade.old.dataset.viraSrc;
@@ -535,26 +537,36 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
     delete next.dataset.viraTrack;
     next.volume = 0;
     const started = performance.now();
-    const timer = window.setInterval(() => {
+    const step = () => {
+      if (fadeRef.current?.old !== old) return;
       const k = clamp((performance.now() - started) / (seconds * 1000), 0, 1);
       const vol = clamp(configRef.current.volume, 0, 1);
       // Equal-power curves keep the loudness steady through the blend.
       old.volume = vol * Math.cos((k * Math.PI) / 2);
       next.volume = vol * Math.sin((k * Math.PI) / 2);
       if (k >= 1) finishFade();
-    }, 50);
-    fadeRef.current = { old, timer };
+    };
+    const timer = window.setInterval(step, 50);
+    fadeRef.current = { old, timer, step };
+    // Minimized, the timer slows down, but the player still reports a few times a second.
+    old.addEventListener("timeupdate", step);
     advanceNextTrackRef.current("manual");
   };
 
   // Audio element management
+  const rustPlayer = isTauri() && !!config.rustPlayer;
+  const leftAtRef = useRef(0);
   useEffect(() => {
-    const make = () => {
-      const el = new Audio();
+    const make = (deck: number) => {
+      const el = rustPlayer ? rustAudio(deck) : new Audio();
       el.preload = "metadata";
+      el.volume = clamp(configRef.current.volume, 0, 1);
       return el;
     };
-    const elements = [make(), make()];
+    // Switching players mid-song keeps the place.
+    const before = audioRef.current;
+    if (before?.dataset.viraTrack) startAtRef.current = { id: before.dataset.viraTrack, at: leftAtRef.current };
+    const elements = [make(0), make(1)];
     audioRef.current = elements[0];
     spareAudioRef.current = elements[1];
 
@@ -608,9 +620,16 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
       if (fadeRef.current) window.clearInterval(fadeRef.current.timer);
       fadeRef.current = null;
       detach.forEach((off) => off());
+      for (const audio of elements) {
+        const { currentTime } = audio;
+        audio.removeAttribute("src");
+        audio.load();
+        // Read by the next player, to go on from here.
+        if (audio === audioRef.current) leftAtRef.current = currentTime;
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [rustPlayer]);
 
   // Pausing during a crossfade cuts the old song instead of leaving it fading on its own.
   useEffect(() => {
@@ -705,7 +724,7 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
       }
       setDuration(track.duration || 0);
     }
-  }, [currentIndex, queue, isPlaying, activeVideo]);
+  }, [currentIndex, queue, isPlaying, activeVideo, rustPlayer]);
 
   // In order: the song plays first, then its lyrics are looked up, then its music video,
   // so nothing slows down the start of the song.
@@ -1080,6 +1099,7 @@ function MainApp({ authUser, onLogout }: { authUser: AuthUser | null; onLogout: 
     track: currentTrack ?? null,
     isPlaying,
     duration,
+    native: rustPlayer,
     onPlay: () => queueRef.current.length > 0 && setIsPlaying(true),
     onPause: () => setIsPlaying(false),
     onNext: nextTrack,

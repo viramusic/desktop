@@ -31,7 +31,7 @@ const GROUPS: Array<{ label: string; items: Array<{ id: SectionId; label: string
   {
     label: "Player",
     items: [
-      { id: "playback", label: "Playback", hint: "How songs play and what comes next.", icon: Play, find: "autoplay similar smart queue double click crossfade fade" },
+      { id: "playback", label: "Playback", hint: "How songs play and what comes next.", icon: Play, find: "autoplay similar smart queue double click crossfade fade new player beta" },
       { id: "shortcuts", label: "Shortcuts", hint: "Click a shortcut, then press the new keys.", icon: Keyboard, find: "keyboard keys hotkeys volume step held" },
     ],
   },
@@ -365,6 +365,11 @@ export default function SettingsModal(props: Props) {
                   onChange={(v) => onUpdateConfig({ crossfade: Number(v) })}
                 />
               </Row>
+              {isTauri() && (
+                <Row label="New player (beta)" hint="A lighter way to play music. Turn it off if something sounds wrong.">
+                  <Toggle checked={config.rustPlayer ?? false} onChange={(rustPlayer) => onUpdateConfig({ rustPlayer })} label="New player (beta)" />
+                </Row>
+              )}
             </Card>
           )}
 

@@ -7,6 +7,8 @@ interface Options {
   track: Track | null;
   isPlaying: boolean;
   duration: number;
+  /** The page plays nothing itself, so Windows is told what's playing directly. */
+  native: boolean;
   onPlay: () => void;
   onPause: () => void;
   onNext: () => void;
@@ -18,7 +20,7 @@ interface Options {
  * Tells the system what's playing, so the phone's lock screen, notification shade, headphone buttons,
  * and the media keys and pop-up on Windows show the song, artist and cover and can control it.
  */
-export function useMediaSession({ track, isPlaying, duration, onPlay, onPause, onNext, onPrev, onSeek }: Options) {
+export function useMediaSession({ track, isPlaying, duration, native, onPlay, onPause, onNext, onPrev, onSeek }: Options) {
   const live = useRef({ onPlay, onPause, onNext, onPrev, onSeek, duration });
   live.current = { onPlay, onPause, onNext, onPrev, onSeek, duration };
   const supported = typeof navigator !== "undefined" && "mediaSession" in navigator;
@@ -33,6 +35,9 @@ export function useMediaSession({ track, isPlaying, duration, onPlay, onPause, o
         const l = live.current;
         if (payload === "prev") l.onPrev();
         else if (payload === "next") l.onNext();
+        else if (payload === "play") l.onPlay();
+        else if (payload === "pause") l.onPause();
+        else if (payload.startsWith("seek:")) l.onSeek(Number(payload.slice(5)) || 0);
         else if (payload === "toggle") (playingRef.current ? l.onPause : l.onPlay)();
       }).then((u) => (gone ? u() : (off = u))),
     );
@@ -47,6 +52,22 @@ export function useMediaSession({ track, isPlaying, duration, onPlay, onPause, o
     if (!isTauri()) return;
     void import("@tauri-apps/api/core").then(({ invoke }) => invoke("set_thumb_playing", { playing: isPlaying }).catch(() => {}));
   }, [isPlaying]);
+
+  useEffect(() => {
+    if (!isTauri() || !native || !track) return;
+    const update = () => {
+      const cover = track.cover && !track.cover.startsWith("data:") ? mediaUrl(track.cover) : "";
+      const song = { title: track.title, artist: track.artist, cover: /^https?:/.test(cover) ? cover : "", duration, position: getTime(), playing: isPlaying };
+      void import("@tauri-apps/api/core").then(({ invoke }) => invoke("set_now_playing", { song }).catch(() => {}));
+    };
+    update();
+    const timer = isPlaying ? window.setInterval(update, 15_000) : 0;
+    return () => window.clearInterval(timer);
+  }, [native, track?.id, track?.title, track?.artist, track?.cover, isPlaying, duration]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!isTauri() || !native) return;
+    return () => void import("@tauri-apps/api/core").then(({ invoke }) => invoke("set_now_playing", { song: null }).catch(() => {}));
+  }, [native, !track]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!supported) return;

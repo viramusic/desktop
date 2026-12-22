@@ -13,6 +13,7 @@
     "windows": [
       {
         "label": "main",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling --autoplay-policy=no-user-gesture-required",
         "title": "Vira",
         "width": 1380,
         "height": 860,
@@ -26,6 +27,7 @@
       },
       {
         "label": "mini",
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,IntensiveWakeUpThrottling --autoplay-policy=no-user-gesture-required",
         "create": false,
         "title": "Vira mini player",
         "url": "index.html?window=mini",

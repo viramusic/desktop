@@ -1,17 +1,17 @@
 mod thumbbar;
-mod audio;
 mod config;
 mod discord;
 mod links;
 mod media;
+mod now_playing;
 mod oauth;
 mod overlay;
+mod player;
 mod rest;
 
-use audio::AudioState;
 use config::{AppConfig, WaveConfig};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, State, WindowEvent};
+use tauri::{AppHandle, Manager, WindowEvent};
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -218,43 +218,6 @@ fn show_main_window(app: AppHandle) -> Result<(), CommandError> {
     overlay::show_main(&app).map_err(CommandError::from)
 }
 
-// --- Audio commands (backend foundation; frontend can use these for local file playback) ---
-
-#[tauri::command]
-fn audio_load(state: State<'_, AudioState>, source: String) -> Result<(), CommandError> {
-    state.load(source).map_err(CommandError::from)
-}
-
-#[tauri::command]
-fn audio_play(state: State<'_, AudioState>) -> Result<(), CommandError> {
-    state.play().map_err(CommandError::from)
-}
-
-#[tauri::command]
-fn audio_pause(state: State<'_, AudioState>) -> Result<(), CommandError> {
-    state.pause().map_err(CommandError::from)
-}
-
-#[tauri::command]
-fn audio_stop(state: State<'_, AudioState>) -> Result<(), CommandError> {
-    state.stop().map_err(CommandError::from)
-}
-
-#[tauri::command]
-fn audio_seek(state: State<'_, AudioState>, seconds: f32) -> Result<(), CommandError> {
-    state.seek(seconds).map_err(CommandError::from)
-}
-
-#[tauri::command]
-fn audio_set_volume(state: State<'_, AudioState>, volume: f32) -> Result<(), CommandError> {
-    state.set_volume(volume).map_err(CommandError::from)
-}
-
-#[tauri::command]
-fn audio_status(state: State<'_, AudioState>) -> Result<audio::AudioStatus, CommandError> {
-    state.status().map_err(CommandError::from)
-}
-
 fn load_env() {
     // Try CWD first (project root in dev, install dir in packaged builds).
     if dotenvy::dotenv().is_ok() {
@@ -288,7 +251,7 @@ pub fn run() {
             thumbbar::setup(app.handle());
             Ok(())
         })
-        .manage(AudioState::new())
+        .manage(player::MusicPlayer::default())
         .on_window_event(|window, event| match event {
             WindowEvent::Moved(position) if window.label() == overlay::MINI && window.is_visible().unwrap_or(false) => {
                 overlay::remember_position(position.x, position.y);
@@ -323,13 +286,8 @@ pub fn run() {
             set_mini_player,
             show_main_window,
             discord::set_discord_rpc,
-            audio_load,
-            audio_play,
-            audio_pause,
-            audio_stop,
-            audio_seek,
-            audio_set_volume,
-            audio_status,
+            player::player,
+            now_playing::set_now_playing,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

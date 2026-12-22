@@ -84,6 +84,8 @@ export interface AppConfig {
   crossfade: number;
   /** Snow and fairy lights from December 1 to January 6. */
   holiday: boolean;
+  /** Desktop only: play music with the player written in Rust instead of the browser engine's. */
+  rustPlayer: boolean;
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
@@ -111,5 +113,6 @@ export const DEFAULT_CONFIG: AppConfig = {
   audioQuality: "auto",
   crossfade: 0,
   holiday: true,
+  rustPlayer: false,
   layout: "classic",
 };

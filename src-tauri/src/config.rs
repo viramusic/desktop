@@ -84,6 +84,8 @@ pub struct AppConfig {
     pub crossfade: f32,
     #[serde(default = "default_true")]
     pub holiday: bool,
+    #[serde(default)]
+    pub rust_player: bool,
 }
 
 impl Default for AppConfig {
@@ -114,6 +116,7 @@ impl Default for AppConfig {
             layout: default_layout(),
             crossfade: 0.0,
             holiday: true,
+            rust_player: false,
         }
     }
 }

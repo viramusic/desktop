@@ -18,7 +18,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 directories = "5"
 discord-rich-presence = "0.2"
-rodio = { version = "0.19", features = ["mp3", "wav", "flac", "vorbis"] }
+# Plays the music when the lighter player is on. Lives with the rest of the Rust version.
+vira-player = { path = "../../rust-desktop/player" }
 dotenvy = "0.15"
 tauri-plugin-deep-link = "2"
 tauri-plugin-updater = "2"
@@ -26,7 +27,7 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 open = { version = "5", features = ["shellexecute-on-windows"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Com", "Win32_Graphics_Gdi"] }
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Com", "Win32_Graphics_Gdi", "Win32_System_WinRT", "Foundation", "Media", "Storage_Streams"] }
 # The same versions Tauri uses, to reach the page's own settings.
 webview2-com = "0.39"
 windows-core = "0.62"
