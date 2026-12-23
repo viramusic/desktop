@@ -318,7 +318,7 @@ fn open_inbox(url: String) -> Result<(), String> {
 /// Opens one of the lyric credit sites in the browser. Only these sites, so the page can't open anything else.
 #[tauri::command]
 fn open_credit_link(url: String) -> Result<(), String> {
-    const ALLOWED: [&str; 2] = ["https://lrc.red", "https://lrclib.net"];
+    const ALLOWED: [&str; 3] = ["https://lrc.red", "https://lrclib.net", "https://vira.wtf/docs"];
     if !ALLOWED.contains(&url.as_str()) {
         return Err("Not an allowed link".into());
     }

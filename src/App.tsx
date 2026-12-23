@@ -7,6 +7,8 @@ import StudioSidebar from "@/components/StudioSidebar";
 import FloatNav from "@/components/FloatNav";
 import PlayerBar from "@/components/PlayerBar";
 import { LayoutContext, applyLayoutToDocument } from "@/lib/layout";
+import { applyCustomLayout, baseOf, isOffShortcut, setCustomLayout, useCustomLayout } from "@/lib/customLayout";
+import LayoutEditor from "@/components/LayoutEditor";
 import VideoPanel from "@/components/VideoPanel";
 import { MonitorSpeaker } from "lucide-react";
 import { Backdrop } from "@/components/Modal";
@@ -1633,8 +1635,30 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
             )}
     </>
   );
-  const layout = config.layout;
   const isPhone = useIsPhone();
+  // Phones have their own shell, so a custom layout only applies on larger screens.
+  const custom = useCustomLayout();
+  const customOn = custom.on && !isPhone;
+  const layout = customOn ? baseOf(custom.css) : config.layout;
+  const [editLayout, setEditLayout] = useState(false);
+  useEffect(() => applyLayoutToDocument(layout), [layout, configLoaded]);
+  useEffect(() => {
+    applyCustomLayout(customOn ? custom.css : null, custom.picture);
+    return () => applyCustomLayout(null, null);
+  }, [customOn, custom.css, custom.picture]);
+  useEffect(() => {
+    if (!customOn) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!isOffShortcut(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setCustomLayout({ on: false });
+      setEditLayout(false);
+      setNotice("Your layout is off. Turn it on again in Settings, under Appearance.");
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [customOn]);
   // "Listening on Desktop app" with a Play here button, while another device plays and this one doesn't.
   const remoteBanner = devices.remote && !isPlaying && !devices.askSwitch && roomRole !== "guest" ? (
     <div role="status" className={cn(isPhone ? "flex w-full" : "fixed z-[94] bottom-[136px] left-1/2 -translate-x-1/2 flex", "items-center gap-3 rounded-xl bg-[#1b1b1e] text-white text-[13px] pl-2 pr-2 py-2 shadow-lg max-w-[min(560px,calc(100vw-32px))]")}>
@@ -1673,33 +1697,33 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
           {pages}
         </MobileShell>
       ) : layout === "studio" ? (
-        <div className="h-full w-full bg-app text-primary flex flex-col overflow-hidden">
+        <div className="vira-app h-full w-full bg-app text-primary flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 flex">
             <StudioSidebar {...shellProps} name={profile.displayName} />
-            <div className="flex-1 min-w-0 flex flex-col bg-panel">
+            <div className="vira-content flex-1 min-w-0 flex flex-col bg-panel">
               <PlayerBar {...playerProps} variant="lcd" />
-              <main className="flex-1 min-h-0 overflow-hidden relative">{pages}</main>
+              <main className="vira-page flex-1 min-h-0 overflow-hidden relative">{pages}</main>
             </div>
           </div>
         </div>
       ) : layout === "float" ? (
-        <div className="h-full w-full bg-app text-primary flex flex-col overflow-hidden relative">
+        <div className="vira-app h-full w-full bg-app text-primary flex flex-col overflow-hidden relative">
           <div
             aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-[420px] pointer-events-none"
+            className="vira-glow absolute inset-x-0 top-0 h-[420px] pointer-events-none"
             style={{
               background:
                 "radial-gradient(45% 70% at 25% 0%, color-mix(in srgb, var(--accent-strong) 30%, transparent), transparent), radial-gradient(35% 60% at 85% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent)",
             }}
           />
           <FloatNav {...shellProps} />
-          <main className="flex-1 min-h-0 relative overflow-hidden pb-[96px]">
+          <main className="vira-page flex-1 min-h-0 relative overflow-hidden pb-[96px]">
             <div className="relative h-full">{pages}</div>
           </main>
           <PlayerBar {...playerProps} variant="float" />
         </div>
       ) : (
-        <div className="h-full w-full bg-app text-primary flex overflow-hidden">
+        <div className="vira-app h-full w-full bg-app text-primary flex overflow-hidden">
           <Sidebar
             route={route}
             overlay={overlay}
@@ -1710,9 +1734,9 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
             onNavigate={navigate}
             onOpen={setOverlay}
           />
-          <div className="flex-1 min-w-0 flex flex-col">
+          <div className="vira-content flex-1 min-w-0 flex flex-col">
             <TitleBar canBack={shellProps.canBack} canForward={shellProps.canForward} onBack={shellProps.onBack} onForward={shellProps.onForward} />
-            <main className="flex-1 min-h-0 mr-2 rounded-2xl overflow-hidden bg-panel relative">{pages}</main>
+            <main className="vira-page flex-1 min-h-0 mr-2 rounded-2xl overflow-hidden bg-panel relative">{pages}</main>
             <PlayerBar {...playerProps} />
           </div>
         </div>
@@ -1757,6 +1781,10 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
       )}
       {overlay === "settings" && (
         <SettingsModal
+          onEditLayout={() => {
+            setOverlay(null);
+            setEditLayout(true);
+          }}
           startAt={toAccount ? "account" : undefined}
           onUser={onUser}
           config={config}
@@ -1783,6 +1811,7 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
         />
       )}
       {!isPhone && remoteBanner}
+      {editLayout && customOn && <LayoutEditor onClose={() => setEditLayout(false)} />}
       {listenOpen && (
         <ListenModal
           room={listening.room}
