@@ -1,14 +1,14 @@
 import ArtistBrowser from "@/views/ArtistView";
 import { useMediaSession } from "@/lib/mediaSession";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
-import TitleBar from "@/components/TitleBar";
-import Sidebar from "@/components/Sidebar";
+import ClassicNav, { Shelf } from "@/components/ClassicNav";
 import StudioSidebar from "@/components/StudioSidebar";
 import FloatNav from "@/components/FloatNav";
 import PlayerBar from "@/components/PlayerBar";
 import { LayoutContext, applyLayoutToDocument } from "@/lib/layout";
-import { applyCustomLayout, baseOf, isOffShortcut, setCustomLayout, useCustomLayout } from "@/lib/customLayout";
+import { applyCustomLayout, isOffShortcut, setCustomLayout, useCustomLayout } from "@/lib/customLayout";
 import LayoutEditor from "@/components/LayoutEditor";
+import FreeShell from "@/components/FreeShell";
 import VideoPanel from "@/components/VideoPanel";
 import { MonitorSpeaker } from "lucide-react";
 import { Backdrop } from "@/components/Modal";
@@ -1639,9 +1639,11 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
   // Phones have their own shell, so a custom layout only applies on larger screens.
   const custom = useCustomLayout();
   const customOn = custom.on && !isPhone;
-  const layout = customOn ? baseOf(custom.css) : config.layout;
+  const base = customOn ? "scratch" : config.layout;
+  // From scratch has its own shell; inside the pages it looks like Classic.
+  const layout = base === "scratch" ? "classic" : base;
   const [editLayout, setEditLayout] = useState(false);
-  useEffect(() => applyLayoutToDocument(layout), [layout, configLoaded]);
+  useEffect(() => applyLayoutToDocument(base), [base, configLoaded]);
   useEffect(() => {
     applyCustomLayout(customOn ? custom.css : null, custom.picture);
     return () => applyCustomLayout(null, null);
@@ -1661,7 +1663,7 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
   }, [customOn]);
   // "Listening on Desktop app" with a Play here button, while another device plays and this one doesn't.
   const remoteBanner = devices.remote && !isPlaying && !devices.askSwitch && roomRole !== "guest" ? (
-    <div role="status" className={cn(isPhone ? "flex w-full" : "fixed z-[94] bottom-[136px] left-1/2 -translate-x-1/2 flex", "items-center gap-3 rounded-xl bg-[#1b1b1e] text-white text-[13px] pl-2 pr-2 py-2 shadow-lg max-w-[min(560px,calc(100vw-32px))]")}>
+    <div role="status" className={cn(isPhone ? "flex w-full" : "vira-device-banner fixed z-[94] bottom-[136px] left-1/2 -translate-x-1/2 flex", "items-center gap-3 rounded-xl bg-[#1b1b1e] text-white text-[13px] pl-2 pr-2 py-2 shadow-lg max-w-[min(560px,calc(100vw-32px))]")}>
           {devices.remote.track.cover ? <img src={devices.remote.track.cover} alt="" className="w-9 h-9 rounded-md object-cover shrink-0" /> : <MonitorSpeaker size={18} className="mx-2 shrink-0" />}
           <span className="min-w-0 flex-1">
             <span className="block text-[11px] text-white/60">Listening on {devices.remote.deviceName}</span>
@@ -1696,6 +1698,10 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
         >
           {pages}
         </MobileShell>
+      ) : base === "scratch" ? (
+        <FreeShell {...shellProps} name={profile.displayName} player={<PlayerBar {...playerProps} variant="free" />}>
+          {pages}
+        </FreeShell>
       ) : layout === "studio" ? (
         <div className="vira-app h-full w-full bg-app text-primary flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 flex">
@@ -1724,21 +1730,14 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
         </div>
       ) : (
         <div className="vira-app h-full w-full bg-app text-primary flex overflow-hidden">
-          <Sidebar
-            route={route}
-            overlay={overlay}
-            config={config}
-            playlists={playlists}
-            initial={profile.initial}
-            avatar={profile.avatar}
-            onNavigate={navigate}
-            onOpen={setOverlay}
-          />
           <div className="vira-content flex-1 min-w-0 flex flex-col">
-            <TitleBar canBack={shellProps.canBack} canForward={shellProps.canForward} onBack={shellProps.onBack} onForward={shellProps.onForward} />
-            <main className="vira-page flex-1 min-h-0 mr-2 rounded-2xl overflow-hidden bg-panel relative">{pages}</main>
-            <PlayerBar {...playerProps} />
-          </div>
+                                <ClassicNav {...shellProps} />
+                                <main className="vira-page flex-1 min-h-0 overflow-hidden relative">
+                                    {pages}
+                                </main>
+                                <Shelf {...shellProps} />
+                            </div>
+                            <PlayerBar {...playerProps} variant="deck" />
         </div>
       )}
 
@@ -1891,7 +1890,7 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
         </Backdrop>
       )}
       {notice && (
-        <div role="status" className="fixed z-[95] bottom-24 left-1/2 -translate-x-1/2 rounded-xl bg-[#1b1b1e] text-white text-[13px] font-medium px-4 py-2.5 shadow-lg">
+        <div role="status" className="vira-notice fixed z-[95] bottom-24 left-1/2 -translate-x-1/2 rounded-xl bg-[#1b1b1e] text-white text-[13px] font-medium px-4 py-2.5 shadow-lg">
           {notice}
         </div>
       )}

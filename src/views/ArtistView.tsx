@@ -55,7 +55,7 @@ export default function ArtistBrowser({ children }: { children: ReactNode }) {
   return <ArtistContext.Provider value={open}>
     {children}
     {page && <Backdrop onClose={close} label={page.name} className="items-center justify-center sm:p-5 !z-[80]">
-      <div className="relative flex flex-col bg-panel text-primary w-full max-w-[960px] h-full sm:max-h-[86vh] sm:rounded-2xl overflow-hidden shadow-dialog">
+      <div className="vira-artist-page relative flex flex-col bg-panel text-primary w-full max-w-[960px] h-full sm:max-h-[86vh] sm:rounded-2xl overflow-hidden shadow-dialog">
         <header className="flex items-center gap-3 px-4 py-3 border-b border-subtle pt-[max(12px,env(safe-area-inset-top))]">
           {stack.length > 1 && <button className="icon-btn w-9 h-9" aria-label="Go back" onClick={() => setStack(s => s.slice(0,-1))}><ArrowLeft size={19}/></button>}
           <span className="flex-1 truncate text-sm font-semibold">{page.name}</span>
@@ -92,12 +92,12 @@ function Overview({ artist, push, retry }: { artist: Profile; push: (page: Page)
     { label: "Other releases", items: artist.releases.filter(r => !["album","single","ep"].includes(r.kind)) },
   ];
   return <>
-    <div className="relative isolate overflow-hidden flex flex-wrap items-center gap-5 sm:gap-8 p-5 sm:p-9 bg-elevated">
+    <div className="vira-artist-header relative isolate overflow-hidden flex flex-wrap items-center gap-5 sm:gap-8 p-5 sm:p-9 bg-elevated">
       {artist.image && <img alt="" src={artist.image} className="absolute inset-0 w-full h-full object-cover blur-3xl opacity-25 -z-10"/>}
       <ArtistAvatar name={artist.name} image={artist.image} className="w-24 sm:w-44 text-3xl shadow-lg"/>
       <div className="flex-1 min-w-[160px]">
         <p className="text-xs font-semibold uppercase tracking-[0.18em]">Artist</p>
-        <h1 className="text-3xl sm:text-5xl font-bold tracking-tight break-words mt-2">{artist.name}</h1>
+        <h1 className="vira-artist-name text-3xl sm:text-5xl font-bold tracking-tight break-words mt-2">{artist.name}</h1>
         <div className="flex flex-wrap gap-2 mt-5">
           {!!artist.top.length && <button onClick={() => playTracks(artist.top)} className={pill + " btn-accent"}><Play size={15} fill="currentColor"/>Play top songs</button>}
           {!!artist.releases.length && <button onClick={() => push({ ...current, all: true })} className={pill + " bg-panel hover:underline"}>All songs <ChevronRight size={15}/></button>}
