@@ -268,6 +268,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             open_credit_link,
+            open_inbox,
             thumbbar::set_thumb_playing,
             get_auth_session,
             set_auth_session,
@@ -291,6 +292,27 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+/// Opens someone's email in the browser, for the button on the "Check your email" page. Only sites the server can name.
+#[tauri::command]
+fn open_inbox(url: String) -> Result<(), String> {
+    const ALLOWED: [&str; 10] = [
+        "https://mail.google.com/mail/",
+        "https://outlook.live.com/mail/",
+        "https://outlook.office.com/mail/",
+        "https://mail.yahoo.com/",
+        "https://www.icloud.com/mail/",
+        "https://mail.proton.me/",
+        "https://mail.aol.com/",
+        "https://www.gmx.com/",
+        "https://mail.zoho.com/",
+        "https://app.fastmail.com/",
+    ];
+    if !ALLOWED.contains(&url.as_str()) {
+        return Err("Not an allowed link".into());
+    }
+    open::that_detached(&url).map_err(|e| e.to_string())
 }
 
 /// Opens one of the lyric credit sites in the browser. Only these sites, so the page can't open anything else.
