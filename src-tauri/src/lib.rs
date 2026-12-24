@@ -1,4 +1,5 @@
 mod thumbbar;
+mod catalog;
 mod config;
 mod discord;
 mod links;
@@ -269,6 +270,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             open_credit_link,
             open_inbox,
+            catalog::search_catalog,
             thumbbar::set_thumb_playing,
             get_auth_session,
             set_auth_session,

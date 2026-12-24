@@ -53,6 +53,7 @@ import { clearSession, getSessionUser, refreshUser, type AuthUser } from "@/lib/
 import { getOnboardingState, getSimilarTracks, postListeningHistory, authHeaders } from "@/lib/viraApi";
 import { isTauri } from "@/lib/utils";
 import { rustAudio } from "@/lib/rustPlayer";
+import { equalize } from "@/lib/equalizer";
 import { ActionsProvider, type Actions } from "@/lib/actions";
 import { usePlaylists } from "@/lib/usePlaylists";
 import { usePlays } from "@/lib/usePlays";
@@ -617,8 +618,10 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
   const rustPlayer = isTauri() && !!config.rustPlayer;
   const leftAtRef = useRef(0);
   useEffect(() => {
+    const releases: (() => void)[] = [];
     const make = (deck: number) => {
       const el = rustPlayer ? rustAudio(deck) : new Audio();
+      if (!rustPlayer) releases.push(equalize(el));
       el.preload = "metadata";
       el.volume = clamp(configRef.current.volume, 0, 1);
       return el;
@@ -686,6 +689,7 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
       if (fadeRef.current) window.clearInterval(fadeRef.current.timer);
       fadeRef.current = null;
       detach.forEach((off) => off());
+      releases.forEach((off) => off());
       for (const audio of elements) {
         const { currentTime } = audio;
         audio.removeAttribute("src");

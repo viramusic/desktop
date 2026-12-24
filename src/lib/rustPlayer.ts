@@ -4,6 +4,7 @@
  */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { equalize, getEqualizer, headroom, onEqualizer } from "@/lib/equalizer";
 
 type State = "empty" | "loading" | "waiting" | "playing" | "paused" | "ended" | "failed";
 interface Status {
@@ -43,6 +44,7 @@ class RustAudio extends EventTarget {
   #seek: { to: number; at: number } | null = null;
   /** Plays the songs the Rust player can't. */
   #browser: HTMLAudioElement | null = null;
+  #release: (() => void) | null = null;
 
   constructor(private deck: number) {
     super();
@@ -64,6 +66,7 @@ class RustAudio extends EventTarget {
     old.pause();
     old.removeAttribute("src");
     old.load();
+    this.#release?.();
   }
 
   get src() {
@@ -200,6 +203,7 @@ class RustAudio extends EventTarget {
     this.#send({ do: "unload" });
     const audio = new Audio();
     this.#browser = audio;
+    this.#release = equalize(audio);
     for (const name of EVENTS) audio.addEventListener(name, () => audio === this.#browser && this.#tell(name));
     audio.volume = this.#volume;
     audio.src = this.#link;
@@ -214,6 +218,13 @@ export function rustAudio(deck: number): HTMLAudioElement {
     listening = true;
     // Nothing is sent until the news can be heard.
     line = listen<Status>("player", ({ payload }) => decks[payload.deck]?.hear(payload));
+    const tune = () => {
+      const { on, bands } = getEqualizer();
+      const command = { do: "equalizer", bands: on ? bands : bands.map(() => 0), gain: on ? headroom(bands) : 0 };
+      line = line.then(() => invoke("player", { deck: 0, command })).catch((err) => console.warn("[Vira] Equalizer:", err));
+    };
+    tune();
+    onEqualizer(tune);
   }
   const audio = new RustAudio(deck);
   decks[deck] = audio;

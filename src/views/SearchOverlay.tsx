@@ -1,5 +1,5 @@
-import { Clock, Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronRight, Clock, Search, X } from "lucide-react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Track } from "@/types";
 import { cn } from "@/lib/utils";
 import { searchOnlineTracks } from "@/lib/musicApi";
@@ -7,11 +7,20 @@ import { mockTracks } from "@/lib/mockData";
 import { useActions } from "@/lib/actions";
 import { Backdrop } from "@/components/Modal";
 import { PlaylistArt } from "@/components/CollectionArt";
+import ArtistAvatar from "@/components/ArtistAvatar";
+import { AlbumContext, ArtistContext } from "@/components/ArtistLink";
+import TrackArt from "@/components/TrackArt";
+import { searchCatalog, type CatalogResults } from "@/lib/catalog";
 import TrackRow from "@/components/TrackRow";
 import { TrackRowSkeleton } from "@/components/Skeleton";
 
-const FILTERS = ["All", "Songs", "In your library", "Playlists"] as const;
+const FILTERS = ["All", "Songs", "Artists", "Albums", "In your library", "Playlists"] as const;
 type Filter = (typeof FILTERS)[number];
+/** How many of each "All" shows. The filters show the rest. */
+const PREVIEW = { Songs: 6, Artists: 2, Albums: 4, "In your library": 4 };
+const KINDS: Record<string, string> = { single: "Single", ep: "EP", compile: "Compilation" };
+const NOTHING: CatalogResults = { artists: [], albums: [] };
+const wait = (ms: number) => new Promise<null>((done) => setTimeout(() => done(null), ms));
 
 interface Props {
   recentSearches: string[];
@@ -22,9 +31,12 @@ interface Props {
 
 export default function SearchOverlay({ recentSearches, onRecentSearchesChange, libraryTracks, onClose }: Props) {
   const { play, playlists, navigate } = useActions();
+  const openArtist = useContext(ArtistContext);
+  const openAlbum = useContext(AlbumContext);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("All");
   const [online, setOnline] = useState<{ q: string; tracks: Track[]; error?: string }>({ q: "", tracks: [] });
+  const [catalog, setCatalog] = useState<CatalogResults & { q: string }>({ q: "", ...NOTHING });
   const inputRef = useRef<HTMLInputElement>(null);
   const q = query.trim();
   const canSearchOnline = q.length >= 2;
@@ -35,8 +47,12 @@ export default function SearchOverlay({ recentSearches, onRecentSearchesChange, 
     if (!canSearchOnline) return;
     let cancelled = false;
     const t = window.setTimeout(async () => {
+      const found = searchCatalog(q).catch(() => NOTHING);
+      void found.then((r) => !cancelled && setCatalog({ q, ...r }));
       try {
         const tracks = await searchOnlineTracks(q, 20);
+        // Shown together, so songs don't jump down when artists arrive. A slow catalog doesn't hold songs back for long.
+        await Promise.race([found, wait(1200)]);
         if (!cancelled) setOnline({ q, tracks });
       } catch (err) {
         if (!cancelled) setOnline({ q, tracks: [], error: err instanceof Error ? err.message : "Search failed" });
@@ -63,10 +79,13 @@ export default function SearchOverlay({ recentSearches, onRecentSearchesChange, 
   const searching = canSearchOnline && online.q !== q;
   const settled = canSearchOnline && !searching;
   const songs = settled ? online.tracks : [];
+  const { artists, albums } = catalog.q === q ? catalog : NOTHING;
+  const loadingCatalog = canSearchOnline && catalog.q !== q;
+  const some = <T,>(list: T[], f: keyof typeof PREVIEW) => (filter === "All" ? list.slice(0, PREVIEW[f]) : list);
   const error = settled ? online.error : undefined;
   const show = (f: Filter) => filter === "All" || filter === f;
   const hasResults =
-    (show("Songs") && songs.length > 0) || (show("In your library") && mine.length > 0) || (show("Playlists") && lists.length > 0);
+    (show("Songs") && songs.length > 0) || (show("Artists") && artists.length > 0) || (show("Albums") && albums.length > 0) || (show("In your library") && mine.length > 0) || (show("Playlists") && lists.length > 0);
 
   const remember = () => {
     if (q) onRecentSearchesChange([q, ...recentSearches.filter((s) => s.toLowerCase() !== q.toLowerCase())].slice(0, 8));
@@ -76,6 +95,16 @@ export default function SearchOverlay({ recentSearches, onRecentSearchesChange, 
     play(t, "play");
   };
   const heading = "px-2 pt-4 pb-1 text-[13px] font-medium text-muted";
+  const title = (f: "Songs" | "Artists" | "Albums", count: number) => (
+    <div className="flex items-end justify-between pr-2">
+      <h3 className={heading}>{f}</h3>
+      {filter === "All" && count > PREVIEW[f] && (
+        <button onClick={() => setFilter(f)} aria-label={`Show all ${f.toLowerCase()}`} className="pb-1 flex items-center text-[13px] text-muted hover:text-primary">
+          Show all <ChevronRight size={14} />
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <Backdrop onClose={onClose} label="Search" blur={false} className="items-start justify-center px-6 pt-[58px] pb-24">
@@ -90,7 +119,7 @@ export default function SearchOverlay({ recentSearches, onRecentSearchesChange, 
               if (e.key === "Enter") remember();
             }}
             placeholder="Search"
-            aria-label="Search songs, artists and playlists"
+            aria-label="Search songs, artists, albums and playlists"
             className="vira-search-field w-full h-[54px] pl-[52px] pr-12 text-[16px] text-primary placeholder:text-muted"
           />
           {query && (
@@ -128,7 +157,7 @@ export default function SearchOverlay({ recentSearches, onRecentSearchesChange, 
 
         {q && (
           <>
-            <div className="vira-search-filters shrink-0 flex gap-2 px-4 pb-2">
+            <div className="vira-search-filters shrink-0 flex flex-wrap gap-2 px-4 pb-2">
               {FILTERS.map((f) => (
                 <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)} className={cn("btn", filter === f && "btn-accent")}>
                   {f}
@@ -160,23 +189,52 @@ export default function SearchOverlay({ recentSearches, onRecentSearchesChange, 
               {show("In your library") && mine.length > 0 && (
                 <>
                   <h3 className={heading}>In your library</h3>
-                  {mine.slice(0, filter === "All" ? 4 : 100).map((t) => (
+                  {some(mine.slice(0, 100), "In your library").map((t) => (
                     <TrackRow key={t.id} track={t} onPlay={() => pick(t)} />
+                  ))}
+                </>
+              )}
+              {show("Artists") && artists.length > 0 && (
+                <>
+                  {title("Artists", artists.length)}
+                  {some(artists, "Artists").map((a) => (
+                    <button key={a.id} onClick={() => { remember(); openArtist(a.name, a.id); }} className="w-full flex items-center gap-4 p-2 rounded-xl hover:bg-hover text-left">
+                      <ArtistAvatar name={a.name} image={a.image} className="w-12 text-[15px]" />
+                      <span className="min-w-0">
+                        <span className="block text-[14px] font-medium truncate">{a.name}</span>
+                        <span className="block text-[13px] text-muted mt-0.5">Artist</span>
+                      </span>
+                    </button>
                   ))}
                 </>
               )}
               {show("Songs") && (
                 <>
-                  {(searching || songs.length > 0) && <h3 className={heading}>Songs</h3>}
+                  {(searching || songs.length > 0) && title("Songs", songs.length)}
                   {searching
                     ? Array.from({ length: 5 }, (_, i) => <TrackRowSkeleton key={i} index={i} />)
-                    : songs.map((t) => <TrackRow key={t.id} track={t} onPlay={() => pick(t)} />)}
+                    : some(songs, "Songs").map((t) => <TrackRow key={t.id} track={t} onPlay={() => pick(t)} />)}
                   {error && (
                     <p className="px-2 py-6 text-[13px] text-muted">Online search didn't work ({error}). Check your connection and try again.</p>
                   )}
                 </>
               )}
-              {!hasResults && !searching && !error && (
+              {show("Albums") && !(filter === "All" && searching) && albums.length > 0 && (
+                <>
+                  {title("Albums", albums.length)}
+                  {some(albums, "Albums").map((a) => (
+                    <button key={a.id} onClick={() => { remember(); openAlbum(a); }} className="w-full flex items-center gap-4 p-2 rounded-xl hover:bg-hover text-left">
+                      <TrackArt cover={a.cover} className="w-12 h-12 rounded-lg shrink-0" />
+                      <span className="min-w-0">
+                        <span className="block text-[14px] font-medium truncate">{a.title}</span>
+                        <span className="block text-[13px] text-muted mt-0.5 truncate">{KINDS[a.kind] ?? "Album"} · {a.artist.name}</span>
+                      </span>
+                    </button>
+                  ))}
+                </>
+              )}
+              {(filter === "Artists" || filter === "Albums") && loadingCatalog && Array.from({ length: 5 }, (_, i) => <TrackRowSkeleton key={i} index={i} />)}
+              {!hasResults && !loadingCatalog && !searching && !error && (
                 <p className="px-2 py-10 text-center text-[14px] text-muted">No results for “{q}”. Try another spelling or a different filter.</p>
               )}
             </div>

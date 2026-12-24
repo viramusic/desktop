@@ -257,6 +257,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(end - pos + 1))
         self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
+        self.send_header("Access-Control-Allow-Origin", "*")  # the equalizer needs to hear it
         if wanted:
             self.send_header("Content-Range", f"bytes {pos}-{end}/{size}")
         self.end_headers()

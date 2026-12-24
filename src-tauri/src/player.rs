@@ -19,6 +19,7 @@ pub enum Command {
     Seek { to: f64 },
     Volume { to: f32 },
     Speed { to: f64 },
+    Equalizer { bands: [f32; 6], gain: f32 },
 }
 
 #[derive(Clone, Serialize)]
@@ -47,5 +48,6 @@ pub fn player(app: AppHandle, state: State<'_, MusicPlayer>, deck: usize, comman
         Command::Seek { to } => player.seek(deck, to),
         Command::Volume { to } => player.set_volume(deck, to),
         Command::Speed { to } => player.set_speed(deck, to),
+        Command::Equalizer { bands, gain } => player.set_equalizer(bands, gain),
     }
 }

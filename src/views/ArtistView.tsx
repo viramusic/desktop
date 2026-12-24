@@ -2,12 +2,13 @@ import { mainArtist } from "@/lib/artists";
 import ArtistAvatar from "@/components/ArtistAvatar";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ChevronRight, Disc3, Play, X } from "lucide-react";
-import { ArtistContext } from "@/components/ArtistLink";
+import ArtistLink, { AlbumContext, ArtistContext } from "@/components/ArtistLink";
 import { Backdrop } from "@/components/Modal";
 import TrackArt from "@/components/TrackArt";
 import TrackRow from "@/components/TrackRow";
 import { useActions } from "@/lib/actions";
 import { apiFetch } from "@/lib/viraApi";
+import type { CatalogAlbum } from "@/lib/catalog";
 import type { Track } from "@/types";
 
 type Artist = { id: number; name: string; image: string };
@@ -24,16 +25,23 @@ export default function ArtistBrowser({ children }: { children: ReactNode }) {
   const page = stack[stack.length - 1];
   const push = useCallback((next: Page) => setStack(prev => [...prev, next]), []);
   // A combined name such as "Drake, Future" opens the main artist, who has a page.
-  const open = useCallback((combined: string) => setStack(prev => {
-    const name = mainArtist(combined);
+  const open = useCallback((combined: string, id?: number) => setStack(prev => {
+    const name = id ? combined : mainArtist(combined);
     const current = prev[prev.length - 1];
+    // An album opened from search has no artist page under it to go back to.
+    if (current?.name === name && current.release && !current.profile) return [...prev, { name, id: current.id }];
     if (current?.name === name) return current.release || current.all ? prev.slice(0, -1) : prev;
-    return [...prev, { name }];
+    return [...prev, { name, id }];
   }), []);
+  const openAlbum = useCallback((album: CatalogAlbum) => push({
+    name: album.artist.name,
+    id: album.artist.id,
+    release: { id: album.id, title: album.title, cover: album.cover, date: "", kind: album.kind },
+  }), [push]);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   useEffect(() => {
-    if (!page || page.profile) return;
+    if (!page || page.profile || page.release) return;
     const controller = new AbortController();
     setError("");
     const query = page.id ? "id=" + page.id : "name=" + encodeURIComponent(page.name);
@@ -52,26 +60,27 @@ export default function ArtistBrowser({ children }: { children: ReactNode }) {
   }, [page, retry]);
   const close = () => setStack([]);
   const again = () => { setError(""); setRetry(n => n + 1); };
-  return <ArtistContext.Provider value={open}>
+  return <ArtistContext.Provider value={open}><AlbumContext.Provider value={openAlbum}>
     {children}
     {page && <Backdrop onClose={close} label={page.name} className="items-center justify-center sm:p-5 !z-[80]">
       <div className="vira-artist-page relative flex flex-col bg-panel text-primary w-full max-w-[960px] h-full sm:max-h-[86vh] sm:rounded-2xl overflow-hidden shadow-dialog">
         <header className="flex items-center gap-3 px-4 py-3 border-b border-subtle pt-[max(12px,env(safe-area-inset-top))]">
           {stack.length > 1 && <button className="icon-btn w-9 h-9" aria-label="Go back" onClick={() => setStack(s => s.slice(0,-1))}><ArrowLeft size={19}/></button>}
           <span className="flex-1 truncate text-sm font-semibold">{page.name}</span>
-          <button className="icon-btn w-9 h-9" aria-label="Close artist" onClick={close}><X size={19}/></button>
+          <button className="icon-btn w-9 h-9" aria-label="Close" onClick={close}><X size={19}/></button>
         </header>
         <div key={stack.length} className="flex-1 overflow-y-auto overscroll-contain pb-12">
-          {!page.profile ? <div role="status" className="text-center py-24 text-muted">
+          {page.release ? <Discography artist={page.profile ?? { name: page.name, image: "", releases: [] }} release={page.release}/>
+          : !page.profile ? <div role="status" className="text-center py-24 text-muted">
             {error || "Loading artist…"}
             {error && <button className="block mt-4 mx-auto text-accent" onClick={again}>Try again</button>}
-          </div> : page.release || page.all
-            ? <Discography artist={page.profile} release={page.release}/>
+          </div> : page.all
+            ? <Discography artist={page.profile}/>
             : <Overview artist={page.profile} push={push} retry={() => setStack(s => [...s.slice(0,-1), { name: page.name, id: page.profile!.id }])}/>}
         </div>
       </div>
     </Backdrop>}
-  </ArtistContext.Provider>;
+  </AlbumContext.Provider></ArtistContext.Provider>;
 }
 
 function Songs({ tracks }: { tracks: Track[] }) {
@@ -143,7 +152,7 @@ function Releases({ label, items, select }: { label: string; items: Release[]; s
   </section>;
 }
 
-function Discography({ artist, release }: { artist: Profile; release?: Release }) {
+function Discography({ artist, release }: { artist: Pick<Profile, "name" | "image" | "releases">; release?: Release }) {
   const { playTracks } = useActions();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [cursor, setCursor] = useState(0);
@@ -180,7 +189,7 @@ function Discography({ artist, release }: { artist: Profile; release?: Release }
       {release ? <TrackArt cover={release.cover} className="w-24 sm:w-36 aspect-square rounded-xl"/> : <ArtistAvatar name={artist.name} image={artist.image} className="w-24 sm:w-36 text-2xl"/>}
       <div className="min-w-0">
         <h2 className="font-bold text-2xl sm:text-3xl break-words">{release?.title || "All songs"}</h2>
-        <p className="text-sm text-muted mt-1">{artist.name} · {tracks.length} songs</p>
+        <p className="text-sm text-muted mt-1"><ArtistLink name={artist.name}/> · {tracks.length} songs</p>
         {!!tracks.length && <button className={pill + " btn-accent mt-3"} onClick={() => playTracks(tracks)}><Play size={14} fill="currentColor"/>Play {tracks.length}</button>}
       </div>
     </div>
