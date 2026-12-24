@@ -341,17 +341,17 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
       const qs = params.toString();
       // Signed in, the lookup counts against the account's own limit, not the whole connection's.
       const headers = await authHeaders().catch(() => ({}) as Record<string, string>);
-      let res = await fetch(`${API_ORIGIN}/api/v1/resolve/${q}${qs ? `?${qs}` : ""}`, { headers });
+      let res = await fetch(`${API_ORIGIN}/v1/resolve/${q}${qs ? `?${qs}` : ""}`, { headers });
       // Too many lookups at once isn't a broken song: wait as long as the server asks, then try again.
       for (let tries = 0; res.status === 429 && tries < 3; tries++) {
         const wait = Math.min(Number(res.headers.get("retry-after")) || 5, 30);
         await new Promise((r) => setTimeout(r, wait * 1000));
-        res = await fetch(`${API_ORIGIN}/api/v1/resolve/${q}${qs ? `?${qs}` : ""}`, { headers });
+        res = await fetch(`${API_ORIGIN}/v1/resolve/${q}${qs ? `?${qs}` : ""}`, { headers });
       }
       if (!res.ok) return undefined;
       const json = await res.json() as any;
       const url = json?.url || json?.track?.playbackUrl || json?.resolved?.url;
-      if (typeof url === "string" && /^(https?:\/|\/api\/)/.test(url)) return mediaUrl(url);
+      if (typeof url === "string" && /^(https?:\/|\/v1\/|\/api\/)/.test(url)) return mediaUrl(url);
       // YouTube refuses the server but not this PC, so the app plays the video the server found.
       const videoId = matchingVideo(track, json?.lavalink?.info);
       return videoId ? await soundOf(videoId, Boolean(resolveRetryRef.current[track.id])) : undefined;

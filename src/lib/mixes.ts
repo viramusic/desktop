@@ -101,7 +101,7 @@ async function localMixes(userId: string | null, seeds: MixSeed[]): Promise<Mix[
 
 /** The account's mixes for today. The first device to open Vira makes them; the others get the same ones. */
 async function accountMixes(): Promise<Mix[]> {
-  const { mixes, seeds } = await apiFetch<{ mixes: Mix[]; seeds: MixSeed[] }>("/api/v1/me/mixes");
+  const { mixes, seeds } = await apiFetch<{ mixes: Mix[]; seeds: MixSeed[] }>("/v1/me/mixes");
   const missing = seeds.filter((s) => !mixes.some((m) => m.artist.toLowerCase() === s.artist.toLowerCase())).slice(0, MAX_MIXES - mixes.length);
   if (missing.length === 0) return mixes;
   const made = await build(missing);
@@ -113,7 +113,7 @@ async function accountMixes(): Promise<Mix[]> {
       tracks: m.tracks.map(({ id, title, artist, album, duration, cover, provider, sourceUrl, isrc }) => ({ id, title, artist, album, duration, cover, provider, sourceUrl, isrc })),
     })),
   };
-  const saved = await apiFetch<{ mixes: Mix[] }>("/api/v1/me/mixes", {
+  const saved = await apiFetch<{ mixes: Mix[] }>("/v1/me/mixes", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
