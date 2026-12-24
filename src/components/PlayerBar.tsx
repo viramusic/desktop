@@ -257,7 +257,7 @@ export default function PlayerBar({
             </div>
           </div>
         </button>
-        <span className={cn("text-[11px] text-muted tabular-nums w-8 text-right flex-shrink-0", deck && "group-hover/row:hidden group-focus-within/row:hidden")}>{formatTime(t.duration)}</span>
+        <span className={cn("text-[11px] text-muted tabular-nums w-8 text-right flex-shrink-0", deck && "group-hover/row:hidden group-focus-within/row:hidden")}>{t.duration > 0 && formatTime(t.duration)}</span>
         {opts.recommended && (
           <button
             aria-label="Add to manual queue"

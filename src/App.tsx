@@ -20,6 +20,7 @@ import LyricsPanel from "@/components/LyricsPanel";
 import HomeView from "@/views/HomeView";
 import SearchOverlay from "@/views/SearchOverlay";
 import LibraryView from "@/views/LibraryView";
+import { useMissingCovers } from "@/lib/missingCovers";
 import CollectionView from "@/views/CollectionView";
 import SettingsModal from "@/views/SettingsModal";
 import ProfileModal from "@/views/ProfileModal";
@@ -325,6 +326,9 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
     [],
   );
 
+  /** Covers and lengths the API found for songs that came without them, such as Spotify likes. */
+  const foundRef = useRef<Record<string, Pick<Track, "cover" | "duration">>>({});
+
   const resolvePlayableSource = useCallback(async (track: Track): Promise<string | undefined> => {
     if (track.source) return track.source;
     try {
@@ -350,6 +354,11 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
       }
       if (!res.ok) return undefined;
       const json = await res.json() as any;
+      if (!track.cover || !track.duration) {
+        const found = { cover: track.cover || String(json?.track?.artwork || ""), duration: track.duration || Number(json?.track?.duration) || 0 };
+        foundRef.current[track.id] = found;
+        setLikedMap((prev) => (prev[track.id] ? { ...prev, [track.id]: { ...prev[track.id]!, ...found } } : prev));
+      }
       const url = json?.url || json?.track?.playbackUrl || json?.resolved?.url;
       if (typeof url === "string" && /^(https?:\/|\/v1\/|\/api\/)/.test(url)) return mediaUrl(url);
       // YouTube refuses the server but not this PC, so the app plays the video the server found.
@@ -719,7 +728,7 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
       setQueue((prev) => {
         const next = [...prev];
         const idx = next.findIndex((t) => t.id === track.id);
-        if (idx >= 0) next[idx] = { ...next[idx], source: resolved };
+        if (idx >= 0) next[idx] = { ...next[idx], ...foundRef.current[track.id], source: resolved };
         return next;
       });
     })();
@@ -1018,7 +1027,32 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
     });
   }, []);
 
-  const likedTracks = useMemo(() => Object.values(likedMap), [likedMap]);
+  // Likes are saved oldest first and shown newest first.
+  const likedTracks = useMemo(() => Object.values(likedMap).reverse(), [likedMap]);
+  useMissingCovers(likedTracks, (found) => {
+    const fill = (t: Track): Track => (found[t.id] && !t.cover ? { ...t, cover: found[t.id]!.cover ?? "", duration: t.duration || found[t.id]!.duration || 0 } : t);
+    setLikedMap((prev) => {
+      const next = { ...prev };
+      for (const id of Object.keys(found)) if (next[id]) next[id] = fill(next[id]!);
+      return next;
+    });
+    setQueue((prev) => (prev.some((t) => found[t.id] && !t.cover) ? prev.map(fill) : prev));
+  });
+  /** Adds many likes at once, with the first one ending up on top. Checks they fit on this device first, so none go missing at the next start. */
+  const addLikes = (tracks: Track[]) => {
+    const next = { ...likedMap };
+    for (const t of [...tracks].reverse()) next[t.id] ??= { ...t, liked: true };
+    try {
+      localStorage.setItem("vira.liked.v1", JSON.stringify(next));
+    } catch {
+      throw new Error("There isn't enough room on this device for that many songs.");
+    }
+    setLikedMap(next);
+  };
+  const removeLikes = (ids: string[]) => {
+    const gone = new Set(ids);
+    setLikedMap((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !gone.has(id))));
+  };
 
   const toggleSmartQueue = useCallback(() => {
     void updateConfig({ wave: { ...configRef.current.wave, smartQueue: !(configRef.current.wave.smartQueue ?? true) } });
@@ -1596,7 +1630,7 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
                 onSaveMix={saveMix}
               />
             )}
-            {route.view === "library" && <LibraryView playlistsApi={playlistsApi} tracks={collections} onPickFiles={pickFiles} />}
+            {route.view === "library" && <LibraryView playlistsApi={playlistsApi} tracks={collections} onPickFiles={pickFiles} onAddLikes={addLikes} onRemoveLikes={removeLikes} />}
             {route.view === "collection" && (
               <CollectionView
                 key={route.id}

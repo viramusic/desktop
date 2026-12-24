@@ -179,7 +179,7 @@ export default function CollectionView({
             <h1 className={layout === "studio" ? "vira-collection-title display text-[60px] leading-[1.05] text-primary truncate" : "vira-collection-title text-[46px] leading-[1.15] font-bold tracking-[-0.04em] text-primary truncate"}>{name}</h1>
             {description && <p className="text-[13px] text-primary/70 truncate mt-1">{description}</p>}
             <p className="vira-collection-info text-[13px] text-primary/75 mt-1">
-              <span className="text-[16px]">{mix ? "Vira" : ownerName}</span> · {all.length} {all.length === 1 ? "track" : "tracks"} · {totalTime(all)}
+              <span className="text-[16px]">{mix ? "Vira" : ownerName}</span> · {all.length} {all.length === 1 ? "track" : "tracks"}{all.every((t) => t.duration > 0) && ` · ${totalTime(all)}`}
             </p>
           </div>
         </div>
@@ -279,7 +279,7 @@ export default function CollectionView({
                 onContextMenu={(e) => openTrackMenu(e, t, extra)}
                 key={`${t.rowId ?? t.id}-${i}`}
                 onDoubleClick={() => (doubleClickAction === "play" ? playTracks(list, i) : play(t, doubleClickAction))}
-                className="vira-track group grid grid-cols-[32px_44px_minmax(0,1.6fr)_minmax(0,1fr)_48px_28px] items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-hover transition-colors"
+                className="vira-track group grid [content-visibility:auto] [contain-intrinsic-size:auto_56px] grid-cols-[32px_44px_minmax(0,1.6fr)_minmax(0,1fr)_48px_28px] items-center gap-3 px-2 py-1.5 rounded-xl hover:bg-hover transition-colors"
               >
                 <button
                   onClick={() => playTracks(list, i)}
@@ -295,7 +295,7 @@ export default function CollectionView({
                   <div className="vira-track-artist text-[13px] text-muted truncate mt-0.5"><ArtistLink name={t.artist} /></div>
                 </div>
                 <div className="vira-track-album text-[13px] text-muted truncate">{t.album}</div>
-                <div className="vira-track-time text-[13px] text-muted tabular-nums text-right">{formatTime(t.duration)}</div>
+                <div className="vira-track-time text-[13px] text-muted tabular-nums text-right">{t.duration > 0 && formatTime(t.duration)}</div>
                 <TrackMenu track={t} remove={extra} />
               </div>
               );

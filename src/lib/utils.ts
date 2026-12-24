@@ -33,6 +33,7 @@ export function trackCover(id: string, cover?: string | null): string {
 /** The API gives its own files as paths, and everything else as full addresses. */
 export const mediaUrl = (url: string) => (url.startsWith("/") ? API_ORIGIN + url : url);
 
-/** YouTube's 320×180 cover instead of the 1280×720 one, which takes 16 times the memory. */
+/** The small version of a YouTube or Spotify cover, which takes far less memory than the full one. */
 export const smallCover = (url: string) =>
-  url.replace(/^(https:\/\/i\.ytimg\.com\/vi(?:_webp)?\/[\w-]{11}\/)(?:maxres|sd|hq)default\./, "$1mqdefault.");
+  url.replace(/^(https:\/\/i\.ytimg\.com\/vi(?:_webp)?\/[\w-]{11}\/)(?:maxres|sd|hq)default\./, "$1mqdefault.")
+    .replace("//i.scdn.co/image/ab67616d0000b273", "//i.scdn.co/image/ab67616d00001e02");

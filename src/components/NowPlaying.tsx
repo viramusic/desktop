@@ -184,7 +184,7 @@ export default function NowPlaying({
             </div>
           </div>
         </button>
-        <span className="text-[11px] text-muted tabular-nums w-8 text-right flex-shrink-0">{formatTime(t.duration)}</span>
+        <span className="text-[11px] text-muted tabular-nums w-8 text-right flex-shrink-0">{t.duration > 0 && formatTime(t.duration)}</span>
         {opts.recommended && (
           <button
             aria-label="Add to manual queue"

@@ -315,10 +315,10 @@ fn open_inbox(url: String) -> Result<(), String> {
     open::that_detached(&url).map_err(|e| e.to_string())
 }
 
-/// Opens one of the lyric credit sites in the browser. Only these sites, so the page can't open anything else.
+/// Opens one of the sites Vira links to in the browser. Only these addresses, so the page can't open anything else.
 #[tauri::command]
 fn open_credit_link(url: String) -> Result<(), String> {
-    const ALLOWED: [&str; 4] = ["https://lrc.red", "https://lrclib.net", "https://lyrics.ovh", "https://vira.wtf/docs"];
+    const ALLOWED: [&str; 6] = ["https://www.tunemymusic.com/transfer/spotify-to-file", "https://lrc.red", "https://lrclib.net", "https://lyrics.ovh", "https://vira.wtf/docs", "https://www.spotify.com/account/privacy/"];
     if !ALLOWED.contains(&url.as_str()) {
         return Err("Not an allowed link".into());
     }

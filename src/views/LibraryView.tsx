@@ -10,7 +10,9 @@ import { useActions } from "@/lib/actions";
 import type { PlaylistsApi } from "@/lib/usePlaylists";
 import { createAppleMusicPlaylist, previewAppleMusicPlaylist, type AppleMusicPreview, type AppleMusicImportProgress } from "@/lib/viraApi";
 import CollectionArt, { PlaylistArt } from "@/components/CollectionArt";
+import { SpotifyIcon } from "@/components/Icons";
 import Modal from "@/components/Modal";
+import SpotifyLikesModal from "@/components/SpotifyLikesModal";
 
 const FILTERS = ["All", "Playlists", "Albums", "Artists"] as const;
 type Filter = (typeof FILTERS)[number];
@@ -28,6 +30,8 @@ interface Props {
   playlistsApi: PlaylistsApi;
   tracks: Record<BuiltInCollection, Track[]>;
   onPickFiles: () => void;
+  onAddLikes: (tracks: Track[]) => void;
+  onRemoveLikes: (ids: string[]) => void;
 }
 
 type Entry = { key: string; name: string; sub: string; art: React.ReactNode; round?: boolean; open: () => void };
@@ -36,12 +40,6 @@ type Group = { name: string; artist: string; tracks: Track[] };
 const AppleMusicIcon = ({ size = 15 }: { size?: number | string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M18.8 2.6v12.6a3.2 3.2 0 1 1-1.8-2.9V7.2L9.6 8.8v9.3a3.2 3.2 0 1 1-1.8-2.9V5.4l11-2.8Z"/>
-  </svg>
-);
-
-const SpotifyIcon = ({ size = 15 }: { size?: number | string }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21Zm4.8 15.2a.7.7 0 0 1-1 .2c-2.6-1.6-5.9-2-9.8-1.1a.7.7 0 1 1-.3-1.4c4.3-1 7.9-.5 10.8 1.3.3.2.4.7.3 1Zm1.3-3a.9.9 0 0 1-1.2.3c-3-1.8-7.5-2.4-11-1.3a.9.9 0 1 1-.5-1.7c4-1.2 9-.6 12.4 1.5.4.2.5.8.3 1.2Zm.1-3.1C14.6 8.5 8.7 8.3 5.3 9.3a1 1 0 1 1-.6-2c3.9-1.2 10.4-1 14.5 1.5a1 1 0 0 1-1 1.8Z"/>
   </svg>
 );
 
@@ -93,14 +91,14 @@ const emptyAppleState: AppleImportState = {
   error: null,
 };
 
-export default function LibraryView({ playlistsApi, tracks, onPickFiles }: Props) {
+export default function LibraryView({ playlistsApi, tracks, onPickFiles, onAddLikes, onRemoveLikes }: Props) {
   const openArtist = useContext(ArtistContext);
   const { navigate, playTracks } = useActions();
   const { playlists, create, importSpotify, refresh } = playlistsApi;
   const [filter, setFilter] = useState<Filter>("All");
   const [query, setQuery] = useState("");
   const [layout, setLayout] = useState(() => (localStorage.getItem(LAYOUT_KEY) === "list" ? "list" : "grid"));
-  const [dialog, setDialog] = useState<"create" | "spotify" | "apple" | null>(null);
+  const [dialog, setDialog] = useState<"create" | "spotify" | "likes" | "apple" | null>(null);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -272,7 +270,7 @@ export default function LibraryView({ playlistsApi, tracks, onPickFiles }: Props
         {iconBtn("Import an Apple Music playlist", AppleMusicIcon, () => openDialog("apple", "apple_music"))}
         {iconBtn("Import a SoundCloud playlist", SoundCloudIcon, () => openDialog("apple", "soundcloud"))}
         {iconBtn("Import a YouTube Music playlist", YouTubeMusicIcon, () => openDialog("apple", "youtube_music"))}
-        {iconBtn("Import a Spotify playlist", SpotifyIcon, () => openDialog("spotify"))}
+        {iconBtn("Import from Spotify", SpotifyIcon, () => openDialog("spotify"))}
         {iconBtn("Add music files", Upload, onPickFiles)}
         <button onClick={() => openDialog("create")} className="btn btn-accent">
           <Plus size={16} /> Create playlist
@@ -330,6 +328,12 @@ export default function LibraryView({ playlistsApi, tracks, onPickFiles }: Props
               {error}
             </p>
           )}
+          {!creating && (
+            <button type="button" disabled={busy} onClick={() => setDialog("likes")} className="mt-4 w-full rounded-xl bg-surface hover:bg-hover px-4 py-3 text-left transition-colors">
+              <span className="block text-[14px] font-medium">Connect Spotify</span>
+              <span className="block mt-0.5 text-[13px] text-muted">Bring over your Liked Songs.</span>
+            </button>
+          )}
           <div className="mt-5 flex justify-end gap-2">
             <button type="button" onClick={closeDialog} className="btn">
               Cancel
@@ -340,6 +344,15 @@ export default function LibraryView({ playlistsApi, tracks, onPickFiles }: Props
           </div>
         </form>
       </Modal>
+
+      <SpotifyLikesModal
+        open={dialog === "likes"}
+        liked={tracks.liked}
+        onAdd={onAddLikes}
+        onRemove={onRemoveLikes}
+        onOpenLiked={() => navigate({ view: "collection", id: "liked" })}
+        onClose={() => setDialog(null)}
+      />
 
       <Modal
         open={dialog === "apple"}
