@@ -8,7 +8,7 @@ export type AudioQuality = "auto" | "high" | "lossless";
 
 /** Built-in collections. Any other collection id is a playlist id. */
 export type BuiltInCollection = "liked" | "recent" | "local";
-export type Route = { view: "home" } | { view: "library" } | { view: "collection"; id: string };
+export type Route = { view: "home" } | { view: "discover" } | { view: "library" } | { view: "collection"; id: string };
 
 export type QueueSource = "manual" | "recommended";
 

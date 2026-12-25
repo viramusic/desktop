@@ -18,6 +18,7 @@ import SharedPlaylistModal from "@/views/SharedPlaylistModal";
 import { TrackMenuHost } from "@/components/TrackMenu";
 import LyricsPanel from "@/components/LyricsPanel";
 import HomeView from "@/views/HomeView";
+import DiscoverView from "@/views/DiscoverView";
 import SearchOverlay from "@/views/SearchOverlay";
 import LibraryView from "@/views/LibraryView";
 import { useMissingCovers } from "@/lib/missingCovers";
@@ -1634,6 +1635,7 @@ function MainApp({ authUser, onUser, onLogout }: { authUser: AuthUser | null; on
                 onSaveMix={saveMix}
               />
             )}
+            {route.view === "discover" && <DiscoverView seeds={plays.mixSeeds} userId={userId} />}
             {route.view === "library" && <LibraryView playlistsApi={playlistsApi} tracks={collections} onPickFiles={pickFiles} onAddLikes={addLikes} onRemoveLikes={removeLikes} />}
             {route.view === "collection" && (
               <CollectionView

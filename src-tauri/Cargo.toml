@@ -1,6 +1,6 @@
 [package]
 name = "vira"
-version = "0.4.21"
+version = "0.4.22"
 description = "Vira - a sleek desktop music player"
 authors = ["Vira"]
 edition = "2021"
